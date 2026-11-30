@@ -25,15 +25,25 @@
   function clear() { logEl.innerHTML = ""; }
 
   // ---- Visibility -------------------------------------------------
-  function open()  { panel.hidden = false; }
-  function close() { panel.hidden = true;  }
-  function toggle() { panel.hidden ? open() : close(); }
-
-  toggleBtn.addEventListener("click", toggle);
-  closeBtn.addEventListener("click", close);
-  document.addEventListener("keydown", (e) => {
-    if (e.ctrlKey && e.key === "`") { e.preventDefault(); toggle(); }
-  });
+     function open()   { panel.classList.remove("is-hidden"); }
+     function close()  { panel.classList.add("is-hidden");    }
+     function toggle() {
+       panel.classList.toggle("is-hidden");
+       if (window.Debug) console.log("[debug] toggle ->", panel.classList.contains("is-hidden") ? "closed" : "open");
+     }
+   
+     toggleBtn.addEventListener("click", toggle);
+     closeBtn.addEventListener("click", (e) => {
+       e.preventDefault();
+       e.stopPropagation();
+       close();
+     });
+   
+     toggleBtn.addEventListener("click", toggle);
+     closeBtn.addEventListener("click", close);
+     document.addEventListener("keydown", (e) => {
+       if (e.ctrlKey && e.key === "`") { e.preventDefault(); toggle(); }
+     });
 
   // ---- Startup config check --------------------------------------
   function checkConfig() {
