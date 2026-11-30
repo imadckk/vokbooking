@@ -85,7 +85,6 @@
           slot.className = "booking-slot filled" + (b.booking_type === "recurring" ? " recurring" : "");
           slot.innerHTML = `
             <div class="slot-time">${window.Data.timeStr(b.start_time)} – ${window.Data.timeStr(b.end_time)}</div>
-            <div class="slot-main">${escapeHtml(b.subject)}</div>
             <div class="slot-sub">${escapeHtml(b.tutors?.name || "—")} → ${escapeHtml(b.students?.name || "—")}</div>
           `;
           slot.addEventListener("click", () => openEditBooking(b));
