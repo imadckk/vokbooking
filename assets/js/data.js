@@ -20,7 +20,7 @@
 
   // ---------- Reads ----------
   async function fetchTutors({ activeOnly = true } = {}) {
-    let q = sb().from("tutors").select("id, name, is_active").order("name");
+    let q = sb().from("tutors").select("id, name, ic, is_active").order("name");
     if (activeOnly) q = q.eq("is_active", true);
     const { data, error } = await q;
     if (error) throw error;
@@ -28,7 +28,7 @@
   }
 
   async function fetchStudents({ activeOnly = true } = {}) {
-    let q = sb().from("students").select("id, name, is_active").order("name");
+    let q = sb().from("students").select("id, name, ic, is_active").order("name");
     if (activeOnly) q = q.eq("is_active", true);
     const { data, error } = await q;
     if (error) throw error;
