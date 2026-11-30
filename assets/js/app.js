@@ -193,10 +193,11 @@
   }
 
   // ---------- Login hook ----------
-  async function onLogin(session) {
+    async function onLogin(session) {
     state.session = session;
     state.currentWeekStart = startOfWeek(nowMYT());
     updateWeekLabel();
+    document.getElementById("content-area")?.classList.add("view-grid-active");
     await refresh();
     requestAnimationFrame(initCalendar);
   }
@@ -211,15 +212,7 @@
     document.getElementById("filter-select")?.addEventListener("change", (e) => {
       if (window.Debug) window.Debug.log(`[app] filter (stub): ${e.target.value}`, "dim");
     });
-    document.querySelectorAll(".nav-item").forEach(el => {
-      el.addEventListener("click", (e) => {
-        e.preventDefault();
-        document.querySelectorAll(".nav-item").forEach(n => n.classList.remove("active"));
-        el.classList.add("active");
-        const title = document.getElementById("context-title");
-        if (title) title.textContent = el.textContent.replace(/^[^\w]+/, "").trim();
-      });
-    });
+
   }
 
   function escapeHtml(s) {
@@ -233,5 +226,9 @@
   }
 
   window.App = { boot, onLogin, state, refresh };
-  document.addEventListener("DOMContentLoaded", boot);
-})();
+  if (document.readyState === "loading") {
+     document.addEventListener("DOMContentLoaded", boot);
+   } else {
+     boot();
+   }
+   })();
