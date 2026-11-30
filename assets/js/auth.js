@@ -124,4 +124,11 @@ if (window.Debug) window.Debug.log("auth.js loaded", "dim");
   }
 
   window.Auth = { init, requireSession, logout };
+
+  // ---- Boot -------------------------------------------------------
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", init);
+  } else {
+    init();
+  }
 })();
