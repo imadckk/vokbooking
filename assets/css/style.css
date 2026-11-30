@@ -400,6 +400,9 @@ body {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 12px;
 }
+.debug-console[hidden] {
+  display: none !important;
+}
 .debug-header {
   display: flex;
   justify-content: space-between;
