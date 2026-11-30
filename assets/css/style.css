@@ -627,15 +627,21 @@ body {
 .view { display: none; }
 .view.active { display: block; }
 
-/* Schedule view uses a 2-column grid *inside* the content wrapper */
+/* Schedule: two columns with a max-width so it doesn't sprawl on ultrawide */
 #view-schedule.active {
   display: grid;
-  grid-template-columns: 360px 1fr;
-  gap: 20px;
+  grid-template-columns: 340px minmax(0, 1fr);
+  gap: 24px;
   align-items: start;
+  width: 100%;
+  max-width: 1400px;
+  margin: 0 auto;
 }
 @media (max-width: 900px) {
-  #view-schedule.active { grid-template-columns: 1fr; }
+  #view-schedule.active {
+    grid-template-columns: 1fr;
+    max-width: none;
+  }
 }
 
 /* Content wrapper — layout is driven by the active view */
