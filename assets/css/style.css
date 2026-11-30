@@ -631,16 +631,19 @@ body {
   display: block;
 }
 
-/* Override .content grid for non-schedule views */
-.content:has(#view-tutors.active),
-.content:has(#view-students.active),
-.content:has(#view-closures.active) {
-  grid-template-columns: 1fr;
+/* Content wrapper — layout is driven by the active view */
+.content {
   display: block;
+  padding: 20px 24px 40px;
 }
-
+.content.view-grid-active {
+  display: grid;
+  grid-template-columns: 360px 1fr;
+  gap: 20px;
+  align-items: start;
+}
 @media (max-width: 900px) {
-  #view-schedule.active { grid-template-columns: 1fr; }
+  .content.view-grid-active { grid-template-columns: 1fr; }
 }
 
 /* ============================================================
