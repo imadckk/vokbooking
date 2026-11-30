@@ -455,3 +455,162 @@ body {
 .debug-log .warn  { color: #d29922; }
 .debug-log .info  { color: #58a6ff; }
 .debug-log .dim   { color: #8b949e; }
+
+/* ============================================================
+   MODALS
+   ============================================================ */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(16, 24, 40, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  z-index: 1000;
+}
+.modal-overlay.is-hidden { display: none !important; }
+
+.modal-container {
+  background: var(--color-surface);
+  border-radius: 14px;
+  box-shadow: var(--shadow-md);
+  width: 100%;
+  max-width: 480px;
+  max-height: 90vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.modal-header {
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--color-border);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.modal-title { margin: 0; font-size: 16px; }
+.modal-close {
+  background: none;
+  border: none;
+  font-size: 20px;
+  cursor: pointer;
+  color: var(--color-muted);
+  line-height: 1;
+}
+.modal-body {
+  padding: 16px 20px;
+  overflow-y: auto;
+}
+.modal-footer {
+  padding: 12px 20px;
+  border-top: 1px solid var(--color-border);
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  background: #fafbfc;
+}
+.modal-footer .btn { padding: 8px 14px; font-size: 13px; }
+
+.modal-body .form-group { margin-bottom: 12px; }
+.modal-body label { font-size: 12px; font-weight: 600; }
+.modal-body select,
+.modal-body input[type="text"],
+.modal-body input[type="date"],
+.modal-body input[type="time"] {
+  font-size: 16px;
+  padding: 9px 11px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  width: 100%;
+  font-family: inherit;
+  background: #fff;
+}
+.modal-body .form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.modal-body .radio-group {
+  display: flex;
+  gap: 16px;
+  margin-top: 4px;
+}
+.modal-body .radio-group label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.modal-body .field-error {
+  color: var(--color-danger);
+  font-size: 12px;
+  margin-top: 4px;
+}
+
+.btn-danger {
+  background: var(--color-danger);
+  color: #fff;
+}
+.btn-danger:hover { background: #b91c1c; }
+
+/* Mobile: full-screen slide-up sheet */
+@media (max-width: 640px) {
+  .modal-overlay {
+    align-items: flex-end;
+    padding: 0;
+  }
+  .modal-container {
+    max-width: 100%;
+    border-radius: 16px 16px 0 0;
+    max-height: 92vh;
+  }
+  .modal-body { padding-bottom: 24px; }
+}
+
+/* ============================================================
+   WEEKLY CARD — clickable states
+   ============================================================ */
+.day-card-bookings { display: flex; flex-direction: column; gap: 6px; }
+.booking-slot {
+  border: 1px dashed var(--color-border);
+  border-radius: 8px;
+  padding: 10px 12px;
+  font-size: 13px;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+  background: #fff;
+}
+.booking-slot:hover { background: #f5f7ff; border-color: var(--color-primary); }
+.booking-slot.empty { color: var(--color-muted); }
+.booking-slot.filled {
+  border-style: solid;
+  border-left: 3px solid var(--color-primary);
+}
+.booking-slot.closed {
+  background: #f2f4f7;
+  border-color: #e4e7ec;
+  color: #98a2b3;
+  cursor: not-allowed;
+}
+.booking-slot.cancelled {
+  text-decoration: line-through;
+  opacity: 0.6;
+  background: #fff5f5;
+  border-left-color: var(--color-danger);
+}
+.booking-slot .slot-time { font-weight: 700; font-size: 12px; color: var(--color-muted); }
+.booking-slot .slot-main { margin-top: 2px; font-weight: 600; color: var(--color-text); }
+.booking-slot .slot-sub { font-size: 12px; color: var(--color-muted); }
+.booking-slot.recurring::after {
+  content: "↻ weekly";
+  font-size: 10px;
+  color: var(--color-primary);
+  background: #eef2ff;
+  padding: 1px 6px;
+  border-radius: 999px;
+  margin-left: 6px;
+  vertical-align: middle;
+}
