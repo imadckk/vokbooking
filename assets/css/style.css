@@ -321,3 +321,26 @@ body {
   .week-label { min-width: 100px; font-size: 12px; }
   .filter-select { display: none; } /* optional: hide on tiny screens */
 }
+
+/* ============================================================
+   WEEKLY CARDS
+   ============================================================ */
+.day-card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  box-shadow: var(--shadow-sm);
+}
+.day-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 8px;
+}
+.day-card-empty {
+  font-size: 13px;
+  padding: 10px 0;
+  border-top: 1px dashed var(--color-border);
+}
+.muted { color: var(--color-muted); }
