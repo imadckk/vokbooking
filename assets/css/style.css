@@ -344,3 +344,22 @@ body {
   border-top: 1px dashed var(--color-border);
 }
 .muted { color: var(--color-muted); }
+
+/* Read-only username row on the login card */
+.username-display {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: #f2f4f7;
+  color: var(--color-muted);
+  font-size: 15px;
+  font-weight: 600;
+  user-select: none;
+}
+.username-icon {
+  font-size: 14px;
+  opacity: 0.7;
+}
