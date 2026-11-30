@@ -99,7 +99,6 @@
 
   function openTutorForm(tutor = null) {
     const isEdit = !!tutor;
-    window.Modals.open?.(``); // (no-op; kept for future proof)
 
     // Use the modal engine directly by injecting into #modal-overlay
     const overlay = document.getElementById("modal-overlay");
@@ -465,5 +464,9 @@
   }
 
   window.Pages = { show, refreshTutors, refreshStudents, refreshClosures, init };
-  document.addEventListener("DOMContentLoaded", init);
+  if (document.readyState === "loading") {
+     document.addEventListener("DOMContentLoaded", init);
+   } else {
+     init();
+   }
 })();
