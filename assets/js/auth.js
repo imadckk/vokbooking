@@ -1,11 +1,16 @@
 /* ============================================================
-   Auth module: login form, session check, logout
-   Exposes:
-     window.Auth.init()
-     window.Auth.requireSession()
-     window.Auth.logout()
+   Auth module: password-only login for the single admin user.
+
+   ⚠️  Set ADMIN_EMAIL to the email you used when creating the
+       admin user in Supabase Dashboard → Authentication → Users.
    ============================================================ */
 (function () {
+  // ---- CONFIG -------------------------------------------------
+  // The Supabase Auth email for the admin account. The login form
+  // shows "admin" but this real email is what gets sent to Supabase.
+  const ADMIN_EMAIL = "admin@yourdomain.com"; // <-- CHANGE THIS
+  // -------------------------------------------------------------
+
   const loginScreen = document.getElementById("login-screen");
   const dashboard   = document.getElementById("dashboard");
   const loginForm   = document.getElementById("login-form");
@@ -16,6 +21,8 @@
   function showLogin() {
     loginScreen.style.display = "flex";
     dashboard.style.display = "none";
+    // Re-focus the password field for convenience
+    document.getElementById("login-password")?.focus();
   }
 
   function showDashboard() {
@@ -37,20 +44,17 @@
     e.preventDefault();
     setError(null);
 
-    const username = document.getElementById("login-username").value.trim();
     const password = document.getElementById("login-password").value;
-
-    if (!username || !password) {
-      setError("Please enter both username and password.");
+    if (!password) {
+      setError("Please enter the admin password.");
       return;
     }
 
     loginButton.disabled = true;
     loginButton.textContent = "Logging in…";
 
-    // Supabase Auth uses email; we accept "username" as email.
     const { data, error } = await window.sb.auth.signInWithPassword({
-      email: username,
+      email: ADMIN_EMAIL,
       password,
     });
 
@@ -58,7 +62,12 @@
     loginButton.textContent = "Log In";
 
     if (error) {
-      setError(error.message);
+      // Friendly message for the most common failure
+      if (error.message.toLowerCase().includes("invalid")) {
+        setError("Incorrect password.");
+      } else {
+        setError(error.message);
+      }
       return;
     }
 
@@ -77,7 +86,6 @@
       return;
     }
     showDashboard();
-    // Delegate to app.js once the dashboard is visible
     if (window.App && typeof window.App.onLogin === "function") {
       await window.App.onLogin(session);
     }
@@ -97,11 +105,8 @@
     loginForm.addEventListener("submit", handleLogin);
     logoutBtn.addEventListener("click", logout);
 
-    // React to session changes (login, logout, token refresh)
     window.sb.auth.onAuthStateChange(async (_event, session) => {
       if (session) {
-        // Avoid double-running App.onLogin on initial load; requireSession handles first boot.
-        // Only trigger when the dashboard is currently hidden.
         if (dashboard.style.display === "none") {
           await onSessionActive(session);
         }
@@ -110,7 +115,6 @@
       }
     });
 
-    // Initial boot check
     requireSession();
   }
 
