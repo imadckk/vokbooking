@@ -5,10 +5,11 @@
        admin user in Supabase Dashboard → Authentication → Users.
    ============================================================ */
 (function () {
+if (window.Debug) window.Debug.log("auth.js loaded", "dim");
   // ---- CONFIG -------------------------------------------------
   // The Supabase Auth email for the admin account. The login form
   // shows "admin" but this real email is what gets sent to Supabase.
-  const ADMIN_EMAIL = "admin@yourdomain.com"; // <-- CHANGE THIS
+  const ADMIN_EMAIL = "motoradc@gmail.com";
   // -------------------------------------------------------------
 
   const loginScreen = document.getElementById("login-screen");
@@ -41,39 +42,43 @@
   }
 
   async function handleLogin(e) {
-    e.preventDefault();
-    setError(null);
+  e.preventDefault();
+  setError(null);
+  if (window.Debug) window.Debug.log("🖱 Login button clicked", "info");
 
-    const password = document.getElementById("login-password").value;
-    if (!password) {
-      setError("Please enter the admin password.");
-      return;
-    }
-
-    loginButton.disabled = true;
-    loginButton.textContent = "Logging in…";
-
-    const { data, error } = await window.sb.auth.signInWithPassword({
-      email: ADMIN_EMAIL,
-      password,
-    });
-
-    loginButton.disabled = false;
-    loginButton.textContent = "Log In";
-
-    if (error) {
-      // Friendly message for the most common failure
-      if (error.message.toLowerCase().includes("invalid")) {
-        setError("Incorrect password.");
-      } else {
-        setError(error.message);
-      }
-      return;
-    }
-
-    loginForm.reset();
-    await onSessionActive(data.session);
+  const password = document.getElementById("login-password").value;
+  if (!password) {
+    setError("Please enter the admin password.");
+    if (window.Debug) window.Debug.log("❌ Empty password", "err");
+    return;
   }
+
+  loginButton.disabled = true;
+  loginButton.textContent = "Logging in…";
+  if (window.Debug) window.Debug.log(`→ signInWithPassword(email=${ADMIN_EMAIL})`, "info");
+
+  const { data, error } = await window.sb.auth.signInWithPassword({
+    email: ADMIN_EMAIL,
+    password,
+  });
+
+  loginButton.disabled = false;
+  loginButton.textContent = "Log In";
+
+  if (error) {
+    if (window.Debug) window.Debug.log(`❌ Login error: ${error.message} (status ${error.status})`, "err");
+    if (error.message.toLowerCase().includes("invalid")) {
+      setError("Incorrect password.");
+    } else {
+      setError(error.message);
+    }
+    return;
+  }
+
+  if (window.Debug) window.Debug.log(`✅ Login OK: ${data.user.email}`, "ok");
+  loginForm.reset();
+  await onSessionActive(data.session);
+}
 
   async function logout() {
     await window.sb.auth.signOut();
