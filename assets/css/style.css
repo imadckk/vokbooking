@@ -833,9 +833,18 @@ body {
 }
 .ac-item.active .ac-label { color: var(--color-primary); }
 .ac-sub {
-  font-size: 12px;
+  display: inline-block;
+  font-size: 11px;
   color: var(--color-muted);
-  margin-top: 1px;
+  background: #f2f4f7;
+  padding: 1px 7px;
+  border-radius: 999px;
+  margin-top: 3px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+.ac-item.active .ac-sub {
+  background: #e0e7ff;
+  color: var(--color-primary);
 }
 
 /* Hint when no results */
