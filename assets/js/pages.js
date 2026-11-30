@@ -1,0 +1,469 @@
+/* ============================================================
+   Pages: Tutors, Students, Closures
+   Each renders a list and wires up its own add/edit/delete modals.
+   Exposes window.Pages.{show, refreshTutors, refreshStudents, refreshClosures}
+   ============================================================ */
+(function () {
+  const VIEW_IDS = {
+    schedule: "view-schedule",
+    tutors: "view-tutors",
+    students: "view-students",
+    closures: "view-closures",
+  };
+
+  let currentView = "schedule";
+
+  function show(viewKey) {
+    if (!VIEW_IDS[viewKey]) viewKey = "schedule";
+    currentView = viewKey;
+
+    // Toggle .active on views
+    Object.entries(VIEW_IDS).forEach(([key, id]) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.classList.toggle("active", key === viewKey);
+    });
+
+    // Update title
+    const titles = { schedule: "Schedule", tutors: "Tutors", students: "Students", closures: "Closures" };
+    const titleEl = document.getElementById("context-title");
+    if (titleEl) titleEl.textContent = titles[viewKey];
+
+    // Show/hide top-bar schedule-specific controls
+    const scheduleOnly = ["prev-week", "next-week", "week-label", "new-booking-btn", "filter-select"];
+    scheduleOnly.forEach(id => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      const parent = el.closest(".week-nav") || el;
+      parent.style.display = viewKey === "schedule" ? "" : "none";
+    });
+
+    // Refresh data for the page
+    if (viewKey === "tutors") refreshTutors();
+    if (viewKey === "students") refreshStudents();
+    if (viewKey === "closures") refreshClosures();
+
+    // Lazy-init calendar the first time schedule becomes active
+    if (viewKey === "schedule" && window.App?.state?.calendar == null) {
+      // app.js may have already inited it; no-op if it did
+    }
+  }
+
+  // ============================================================
+  // TUTORS
+  // ============================================================
+  async function refreshTutors() {
+    const root = document.getElementById("tutors-list");
+    if (!root) return;
+    root.innerHTML = `<div class="empty-state">Loading tutors…</div>`;
+    try {
+      const rows = await window.Data.fetchTutors({ activeOnly: false });
+      if (!rows.length) {
+        root.innerHTML = `<div class="empty-state">No tutors yet. Click <strong>+ Add Tutor</strong> to get started.</div>`;
+        return;
+      }
+      root.innerHTML = rows.map(t => `
+        <div class="entity-row ${t.is_active ? "" : "inactive"}">
+          <div class="entity-main">
+            <div class="entity-name">${escapeHtml(t.name)}</div>
+            <div class="entity-meta">
+              <span class="pill ${t.is_active ? "pill-active" : "pill-inactive"}">
+                ${t.is_active ? "Active" : "Inactive"}
+              </span>
+            </div>
+          </div>
+          <div class="entity-actions">
+            <button class="btn btn-ghost btn-icon-only" data-edit="${t.id}" title="Edit">✎</button>
+            <button class="btn btn-ghost btn-icon-only" data-toggle="${t.id}" title="${t.is_active ? "Deactivate" : "Activate"}">
+              ${t.is_active ? "⏸" : "▶"}
+            </button>
+            <button class="btn btn-ghost btn-icon-only" data-delete="${t.id}" title="Delete" style="color:var(--color-danger)">🗑</button>
+          </div>
+        </div>
+      `).join("");
+
+      // Wire up actions
+      root.querySelectorAll("[data-edit]").forEach(b => {
+        b.onclick = () => openTutorForm(rows.find(r => r.id === b.dataset.edit));
+      });
+      root.querySelectorAll("[data-toggle]").forEach(b => {
+        b.onclick = () => toggleTutorActive(rows.find(r => r.id === b.dataset.toggle));
+      });
+      root.querySelectorAll("[data-delete]").forEach(b => {
+        b.onclick = () => deleteTutor(rows.find(r => r.id === b.dataset.delete));
+      });
+    } catch (e) {
+      root.innerHTML = `<div class="empty-state" style="color:var(--color-danger)">Error: ${escapeHtml(e.message)}</div>`;
+    }
+  }
+
+  function openTutorForm(tutor = null) {
+    const isEdit = !!tutor;
+    window.Modals.open?.(``); // (no-op; kept for future proof)
+
+    // Use the modal engine directly by injecting into #modal-overlay
+    const overlay = document.getElementById("modal-overlay");
+    const container = document.getElementById("modal-container");
+    container.innerHTML = `
+      <div class="modal-header">
+        <h3 class="modal-title">${isEdit ? "Edit Tutor" : "Add Tutor"}</h3>
+        <button class="modal-close" data-close>✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label>Name *</label>
+          <input type="text" id="tutor-name" value="${escapeAttr(tutor?.name || "")}" placeholder="Full name" />
+        </div>
+        <div class="form-group">
+          <label>IC / ID Number</label>
+          <input type="text" id="tutor-ic" value="${escapeAttr(tutor?.ic || "")}" placeholder="Optional" />
+        </div>
+        <p class="field-error" id="tutor-error" hidden></p>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" data-close>Cancel</button>
+        <button class="btn btn-primary" data-save>${isEdit ? "Save" : "Add"}</button>
+      </div>
+    `;
+    overlay.classList.remove("is-hidden");
+    document.body.style.overflow = "hidden";
+    container.querySelectorAll("[data-close]").forEach(b => b.onclick = () => closeModal());
+    container.querySelector("[data-save]").onclick = async () => {
+      const name = container.querySelector("#tutor-name").value.trim();
+      const ic = container.querySelector("#tutor-ic").value.trim();
+      if (!name) return showFormError("tutor-error", "Name is required.");
+      try {
+        if (isEdit) {
+          const { error } = await window.sb.from("tutors").update({ name, ic }).eq("id", tutor.id);
+          if (error) throw error;
+        } else {
+          const { error } = await window.sb.from("tutors").insert({ name, ic, is_active: true });
+          if (error) throw error;
+        }
+        closeModal();
+        refreshTutors();
+        if (window.App?.refresh) window.App.refresh();
+      } catch (e) {
+        showFormError("tutor-error", e.message);
+      }
+    };
+  }
+
+  async function toggleTutorActive(tutor) {
+    try {
+      const { error } = await window.sb.from("tutors").update({ is_active: !tutor.is_active }).eq("id", tutor.id);
+      if (error) throw error;
+      refreshTutors();
+      if (window.App?.refresh) window.App.refresh();
+    } catch (e) {
+      alert("Failed: " + e.message);
+    }
+  }
+
+  async function deleteTutor(tutor) {
+    const ok = await window.Modals.confirm({
+      title: "Delete tutor?",
+      message: `"${tutor.name}" will be permanently removed. If they have bookings, you'll need to delete or reassign those first.`,
+      confirmText: "Delete",
+      danger: true,
+    });
+    if (!ok) return;
+    try {
+      const { error } = await window.sb.from("tutors").delete().eq("id", tutor.id);
+      if (error) throw error;
+      refreshTutors();
+      if (window.App?.refresh) window.App.refresh();
+    } catch (e) {
+      alert("Failed to delete: " + e.message + "\n\nTip: deactivate instead if they have bookings.");
+    }
+  }
+
+  // ============================================================
+  // STUDENTS
+  // ============================================================
+  async function refreshStudents() {
+    const root = document.getElementById("students-list");
+    if (!root) return;
+    root.innerHTML = `<div class="empty-state">Loading students…</div>`;
+    try {
+      const rows = await window.Data.fetchStudents({ activeOnly: false });
+      if (!rows.length) {
+        root.innerHTML = `<div class="empty-state">No students yet. Click <strong>+ Add Student</strong> to get started.</div>`;
+        return;
+      }
+      // fetch also phone/ic by re-selecting (fetchStudents only pulls id,name,is_active)
+      const { data: fullRows } = await window.sb
+        .from("students")
+        .select("id, name, ic, phone, is_active")
+        .order("name");
+
+      const source = fullRows || rows;
+
+      root.innerHTML = source.map(s => `
+        <div class="entity-row ${s.is_active ? "" : "inactive"}">
+          <div class="entity-main">
+            <div class="entity-name">${escapeHtml(s.name)}</div>
+            <div class="entity-meta">
+              ${s.phone ? `📞 ${escapeHtml(s.phone)} · ` : ""}
+              ${s.ic ? `ID: ${escapeHtml(s.ic)} · ` : ""}
+              <span class="pill ${s.is_active ? "pill-active" : "pill-inactive"}">
+                ${s.is_active ? "Active" : "Inactive"}
+              </span>
+            </div>
+          </div>
+          <div class="entity-actions">
+            <button class="btn btn-ghost btn-icon-only" data-edit="${s.id}" title="Edit">✎</button>
+            <button class="btn btn-ghost btn-icon-only" data-toggle="${s.id}" title="${s.is_active ? "Deactivate" : "Activate"}">
+              ${s.is_active ? "⏸" : "▶"}
+            </button>
+            <button class="btn btn-ghost btn-icon-only" data-delete="${s.id}" title="Delete" style="color:var(--color-danger)">🗑</button>
+          </div>
+        </div>
+      `).join("");
+
+      root.querySelectorAll("[data-edit]").forEach(b => {
+        b.onclick = () => openStudentForm(source.find(r => r.id === b.dataset.edit));
+      });
+      root.querySelectorAll("[data-toggle]").forEach(b => {
+        b.onclick = () => toggleStudentActive(source.find(r => r.id === b.dataset.toggle));
+      });
+      root.querySelectorAll("[data-delete]").forEach(b => {
+        b.onclick = () => deleteStudent(source.find(r => r.id === b.dataset.delete));
+      });
+    } catch (e) {
+      root.innerHTML = `<div class="empty-state" style="color:var(--color-danger)">Error: ${escapeHtml(e.message)}</div>`;
+    }
+  }
+
+  function openStudentForm(student = null) {
+    const isEdit = !!student;
+    const overlay = document.getElementById("modal-overlay");
+    const container = document.getElementById("modal-container");
+    container.innerHTML = `
+      <div class="modal-header">
+        <h3 class="modal-title">${isEdit ? "Edit Student" : "Add Student"}</h3>
+        <button class="modal-close" data-close>✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label>Name *</label>
+          <input type="text" id="student-name" value="${escapeAttr(student?.name || "")}" placeholder="Full name" />
+        </div>
+        <div class="form-group">
+          <label>Phone</label>
+          <input type="text" id="student-phone" value="${escapeAttr(student?.phone || "")}" placeholder="e.g. 0123456789" inputmode="tel" />
+        </div>
+        <div class="form-group">
+          <label>IC / ID Number</label>
+          <input type="text" id="student-ic" value="${escapeAttr(student?.ic || "")}" placeholder="Optional" />
+        </div>
+        <p class="field-error" id="student-error" hidden></p>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" data-close>Cancel</button>
+        <button class="btn btn-primary" data-save>${isEdit ? "Save" : "Add"}</button>
+      </div>
+    `;
+    overlay.classList.remove("is-hidden");
+    document.body.style.overflow = "hidden";
+    container.querySelectorAll("[data-close]").forEach(b => b.onclick = () => closeModal());
+    container.querySelector("[data-save]").onclick = async () => {
+      const name = container.querySelector("#student-name").value.trim();
+      const phone = container.querySelector("#student-phone").value.trim();
+      const ic = container.querySelector("#student-ic").value.trim();
+      if (!name) return showFormError("student-error", "Name is required.");
+      try {
+        if (isEdit) {
+          const { error } = await window.sb.from("students").update({ name, phone, ic }).eq("id", student.id);
+          if (error) throw error;
+        } else {
+          const { error } = await window.sb.from("students").insert({ name, phone, ic, is_active: true });
+          if (error) throw error;
+        }
+        closeModal();
+        refreshStudents();
+        if (window.App?.refresh) window.App.refresh();
+      } catch (e) {
+        showFormError("student-error", e.message);
+      }
+    };
+  }
+
+  async function toggleStudentActive(student) {
+    try {
+      const { error } = await window.sb.from("students").update({ is_active: !student.is_active }).eq("id", student.id);
+      if (error) throw error;
+      refreshStudents();
+      if (window.App?.refresh) window.App.refresh();
+    } catch (e) {
+      alert("Failed: " + e.message);
+    }
+  }
+
+  async function deleteStudent(student) {
+    const ok = await window.Modals.confirm({
+      title: "Delete student?",
+      message: `"${student.name}" will be permanently removed. If they have bookings, you'll need to delete those first.`,
+      confirmText: "Delete",
+      danger: true,
+    });
+    if (!ok) return;
+    try {
+      const { error } = await window.sb.from("students").delete().eq("id", student.id);
+      if (error) throw error;
+      refreshStudents();
+      if (window.App?.refresh) window.App.refresh();
+    } catch (e) {
+      alert("Failed to delete: " + e.message + "\n\nTip: deactivate instead if they have bookings.");
+    }
+  }
+
+  // ============================================================
+  // CLOSURES
+  // ============================================================
+  async function refreshClosures() {
+    const root = document.getElementById("closures-list");
+    if (!root) return;
+    root.innerHTML = `<div class="empty-state">Loading closed dates…</div>`;
+    try {
+      const rows = await window.Data.fetchClosedDates();
+      rows.sort((a, b) => (a.closed_date < b.closed_date ? -1 : 1));
+      if (!rows.length) {
+        root.innerHTML = `<div class="empty-state">No closed dates. Click <strong>+ Close a Date</strong> to add one.</div>`;
+        return;
+      }
+      root.innerHTML = rows.map(c => `
+        <div class="entity-row">
+          <div class="entity-main">
+            <div class="entity-name">${formatDateHuman(c.closed_date)}</div>
+            <div class="entity-meta">
+              <span class="pill pill-closed">Closed</span>
+              ${c.reason ? ` · ${escapeHtml(c.reason)}` : ""}
+            </div>
+          </div>
+          <div class="entity-actions">
+            <button class="btn btn-ghost btn-icon-only" data-reopen="${c.closed_date}" title="Reopen this date">▶</button>
+            <button class="btn btn-ghost btn-icon-only" data-delete="${c.closed_date}" title="Remove" style="color:var(--color-danger)">🗑</button>
+          </div>
+        </div>
+      `).join("");
+
+      root.querySelectorAll("[data-reopen]").forEach(b => {
+        b.onclick = () => reopenClosure(b.dataset.reopen);
+      });
+      root.querySelectorAll("[data-delete]").forEach(b => {
+        b.onclick = () => deleteClosure(b.dataset.delete);
+      });
+    } catch (e) {
+      root.innerHTML = `<div class="empty-state" style="color:var(--color-danger)">Error: ${escapeHtml(e.message)}</div>`;
+    }
+  }
+
+  function openClosureForm() {
+    const overlay = document.getElementById("modal-overlay");
+    const container = document.getElementById("modal-container");
+    const today = window.Data.toISO(new Date(new Date().toLocaleString("en-US", { timeZone: "Asia/Kuala_Lumpur" })));
+
+    container.innerHTML = `
+      <div class="modal-header">
+        <h3 class="modal-title">Close a Date</h3>
+        <button class="modal-close" data-close>✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label>Date *</label>
+          <input type="date" id="closure-date" value="${today}" />
+        </div>
+        <div class="form-group">
+          <label>Reason (optional)</label>
+          <input type="text" id="closure-reason" placeholder="e.g. Public holiday" />
+        </div>
+        <p class="field-error" id="closure-error" hidden></p>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" data-close>Cancel</button>
+        <button class="btn btn-primary" data-save>Close Date</button>
+      </div>
+    `;
+    overlay.classList.remove("is-hidden");
+    document.body.style.overflow = "hidden";
+    container.querySelectorAll("[data-close]").forEach(b => b.onclick = () => closeModal());
+    container.querySelector("[data-save]").onclick = async () => {
+      const date = container.querySelector("#closure-date").value;
+      const reason = container.querySelector("#closure-reason").value.trim();
+      if (!date) return showFormError("closure-error", "Date is required.");
+      try {
+        await window.Data.closeDate(date, reason);
+        closeModal();
+        refreshClosures();
+        if (window.App?.refresh) window.App.refresh();
+      } catch (e) {
+        showFormError("closure-error", e.message);
+      }
+    };
+  }
+
+  async function reopenClosure(iso) {
+    try {
+      await window.Data.reopenDate(iso);
+      refreshClosures();
+      if (window.App?.refresh) window.App.refresh();
+    } catch (e) {
+      alert("Failed to reopen: " + e.message);
+    }
+  }
+
+  async function deleteClosure(iso) {
+    const ok = await window.Modals.confirm({
+      title: "Remove closure?",
+      message: `${formatDateHuman(iso)} will become bookable again.`,
+      confirmText: "Remove",
+      danger: true,
+    });
+    if (!ok) return;
+    reopenClosure(iso);
+  }
+
+  // ============================================================
+  // Shared helpers
+  // ============================================================
+  function closeModal() {
+    const overlay = document.getElementById("modal-overlay");
+    overlay.classList.add("is-hidden");
+    document.getElementById("modal-container").innerHTML = "";
+    document.body.style.overflow = "";
+  }
+
+  function showFormError(id, msg) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.textContent = msg;
+    el.hidden = false;
+  }
+
+  function escapeHtml(s) {
+    return String(s ?? "").replace(/[&<>"']/g, c => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    }[c]));
+  }
+  function escapeAttr(s) { return escapeHtml(s); }
+  function formatDateHuman(iso) {
+    const d = new Date(`${iso}T00:00:00`);
+    return d.toLocaleDateString("en-GB", {
+      weekday: "short", day: "numeric", month: "short", year: "numeric"
+    });
+  }
+
+  // ============================================================
+  // Wire up static buttons + boot
+  // ============================================================
+  function init() {
+    document.getElementById("add-tutor-btn")?.addEventListener("click", () => openTutorForm(null));
+    document.getElementById("add-student-btn")?.addEventListener("click", () => openStudentForm(null));
+    document.getElementById("add-closure-btn")?.addEventListener("click", openClosureForm);
+    show("schedule");
+  }
+
+  window.Pages = { show, refreshTutors, refreshStudents, refreshClosures, init };
+  document.addEventListener("DOMContentLoaded", init);
+})();
