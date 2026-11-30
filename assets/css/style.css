@@ -614,3 +614,140 @@ body {
   margin-left: 6px;
   vertical-align: middle;
 }
+
+/* ============================================================
+   VIEWS (page switching)
+   ============================================================ */
+.view { display: none; }
+.view.active { display: grid; }
+#view-schedule.active {
+  grid-template-columns: 360px 1fr;
+  gap: 20px;
+  align-items: start;
+}
+#view-tutors.active,
+#view-students.active,
+#view-closures.active {
+  display: block;
+}
+
+/* Override .content grid for non-schedule views */
+.content:has(#view-tutors.active),
+.content:has(#view-students.active),
+.content:has(#view-closures.active) {
+  grid-template-columns: 1fr;
+  display: block;
+}
+
+@media (max-width: 900px) {
+  #view-schedule.active { grid-template-columns: 1fr; }
+}
+
+/* ============================================================
+   ENTITY PAGES (tutors / students / closures)
+   ============================================================ */
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+}
+.page-title { margin: 0; font-size: 20px; }
+
+.entity-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.entity-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 16px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  gap: 12px;
+}
+.entity-row.inactive {
+  opacity: 0.55;
+  background: #fafbfc;
+}
+
+.entity-main {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+.entity-name {
+  font-weight: 600;
+  font-size: 14px;
+  color: var(--color-text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.entity-meta {
+  font-size: 12px;
+  color: var(--color-muted);
+}
+
+.entity-actions {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.entity-actions .btn {
+  padding: 6px 10px;
+  font-size: 12px;
+}
+.entity-actions .btn-icon-only {
+  padding: 6px 8px;
+  font-size: 14px;
+  line-height: 1;
+}
+
+.pill {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+.pill-active { background: #ecfdf5; color: #047857; }
+.pill-inactive { background: #f3f4f6; color: #6b7280; }
+.pill-closed { background: #fef2f2; color: #b91c1c; }
+
+.empty-state {
+  padding: 32px;
+  text-align: center;
+  color: var(--color-muted);
+  font-size: 14px;
+  background: var(--color-surface);
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius);
+}
+
+/* ============================================================
+   MOBILE tweaks for entity rows
+   ============================================================ */
+@media (max-width: 640px) {
+  .entity-row {
+    flex-wrap: wrap;
+    align-items: flex-start;
+  }
+  .entity-actions {
+    width: 100%;
+    justify-content: flex-end;
+  }
+  .page-header {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+  .page-header .btn { width: 100%; }
+}
