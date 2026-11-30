@@ -259,11 +259,7 @@ body {
   min-width: 0;
 }
 
-.weekly-cards {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
+
 
 /* ============================================================
    RESPONSIVE (Mobile)
@@ -331,25 +327,44 @@ body {
 /* ============================================================
    WEEKLY CARDS
    ============================================================ */
+.weekly-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
 .day-card {
   background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius);
-  padding: 14px 16px;
+  padding: 12px 14px;
   box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 64px; /* keep empty days from collapsing */
 }
+
 .day-card-header {
   display: flex;
   justify-content: space-between;
   align-items: baseline;
-  margin-bottom: 8px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--color-border);
 }
-.day-card-empty {
-  font-size: 13px;
-  padding: 10px 0;
-  border-top: 1px dashed var(--color-border);
+.day-card-header strong {
+  font-size: 14px;
+  font-weight: 700;
 }
-.muted { color: var(--color-muted); }
+.day-card-header .muted {
+  font-size: 12px;
+}
+
+.day-card-bookings {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
 
 /* Read-only username row on the login card */
 .username-display {
@@ -579,7 +594,7 @@ body {
 /* ============================================================
    WEEKLY CARD — clickable states
    ============================================================ */
-.day-card-bookings { display: flex; flex-direction: column; gap: 6px; }
+
 .booking-slot {
   border: 1px dashed var(--color-border);
   border-radius: 8px;
