@@ -341,7 +341,7 @@ body {
   border-radius: var(--radius);
   padding: 12px 14px;
   box-shadow: var(--shadow-sm);
-  display: flex;
+  display: block;
   flex-direction: column;
   gap: 8px;
   min-height: 64px; /* keep empty days from collapsing */
