@@ -139,13 +139,24 @@
    const tutorAC = window.Autocomplete.attach({
      input: container.querySelector("#bm-tutor"),
      hidden: container.querySelector("#bm-tutor-id"),
-     items: context.tutors.map(t => ({ id: t.id, label: t.name })),
+     items: context.tutors.map(t => ({
+       id: t.id,
+       label: t.name,
+       sub: t.ic ? `IC: ${t.ic}` : "",
+     })),
      placeholder: "Search tutor…",
    });
    const studentAC = window.Autocomplete.attach({
      input: container.querySelector("#bm-student"),
      hidden: container.querySelector("#bm-student-id"),
-     items: context.students.map(s => ({ id: s.id, label: s.name, sub: s.phone || "" })),
+     items: context.students.map(s => ({
+       id: s.id,
+       label: s.name,
+       sub: [
+         s.ic ? `IC: ${s.ic}` : "",
+         s.phone ? `📞 ${s.phone}` : "",
+       ].filter(Boolean).join("  ·  "),
+     })),
      placeholder: "Search student…",
    });
    
