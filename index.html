@@ -99,19 +99,49 @@
         </div>
       </header>
 
-      <!-- TWO-COLUMN CONTENT -->
-      <main class="content">
-        <!-- LEFT: Calendar -->
-        <section class="calendar-column">
-          <div id="calendar-container"></div>
-        </section>
-
-        <!-- RIGHT: Weekly Cards -->
-        <section class="weekly-column">
-          <div id="weekly-cards" class="weekly-cards">
-            <!-- Cards rendered by app.js -->
+      <!-- MAIN CONTENT -->
+      <main class="content" id="content-area">
+      
+        <!-- ========== SCHEDULE VIEW (default) ========== -->
+        <section class="view" id="view-schedule">
+          <!-- LEFT: Calendar -->
+          <div class="calendar-column">
+            <div id="calendar-container"></div>
+          </div>
+      
+          <!-- RIGHT: Weekly Cards -->
+          <div class="weekly-column">
+            <div id="weekly-cards" class="weekly-cards"></div>
           </div>
         </section>
+      
+        <!-- ========== TUTORS VIEW ========== -->
+        <section class="view" id="view-tutors" hidden>
+          <div class="page-header">
+            <h2 class="page-title">Tutors</h2>
+            <button class="btn btn-primary" id="add-tutor-btn">+ Add Tutor</button>
+          </div>
+          <div id="tutors-list" class="entity-list"></div>
+        </section>
+      
+        <!-- ========== STUDENTS VIEW ========== -->
+        <section class="view" id="view-students" hidden>
+          <div class="page-header">
+            <h2 class="page-title">Students</h2>
+            <button class="btn btn-primary" id="add-student-btn">+ Add Student</button>
+          </div>
+          <div id="students-list" class="entity-list"></div>
+        </section>
+      
+        <!-- ========== CLOSURES VIEW ========== -->
+        <section class="view" id="view-closures" hidden>
+          <div class="page-header">
+            <h2 class="page-title">Closed Dates</h2>
+            <button class="btn btn-primary" id="add-closure-btn">+ Close a Date</button>
+          </div>
+          <div id="closures-list" class="entity-list"></div>
+        </section>
+      
       </main>
     </div>
   </div>
@@ -158,5 +188,6 @@
   <script src="assets/js/data.js"></script>
   <script src="assets/js/modals.js"></script>
   <script src="assets/js/app.js" defer></script>
+  <script src="assets/js/pages.js" defer></script>
 </body>
 </html>
