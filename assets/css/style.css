@@ -384,7 +384,7 @@ body {
 
 .debug-console {
   position: fixed;
-  bottom: 72px;
+  top: 72px;
   right: 16px;
   z-index: 9999;
   width: 480px;
@@ -400,7 +400,9 @@ body {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 12px;
 }
-.debug-console[hidden] {
+
+/* Hidden state wins over display: flex */
+.debug-console.is-hidden {
   display: none !important;
 }
 .debug-header {
