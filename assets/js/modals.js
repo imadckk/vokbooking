@@ -82,17 +82,15 @@
       </div>
       <div class="modal-body">
         <div class="form-group">
-          <label>Tutor</label>
-          <select id="bm-tutor">
-            ${context.tutors.map(t => `<option value="${t.id}" ${booking?.tutor_id === t.id ? "selected" : ""}>${escapeHtml(t.name)}</option>`).join("")}
-          </select>
-        </div>
-        <div class="form-group">
-          <label>Student</label>
-          <select id="bm-student">
-            ${context.students.map(s => `<option value="${s.id}" ${booking?.student_id === s.id ? "selected" : ""}>${escapeHtml(s.name)}</option>`).join("")}
-          </select>
-        </div>
+           <label>Tutor</label>
+           <input type="text" id="bm-tutor" placeholder="Search tutor…" />
+           <input type="hidden" id="bm-tutor-id" />
+         </div>
+         <div class="form-group">
+           <label>Student</label>
+           <input type="text" id="bm-student" placeholder="Search student…" />
+           <input type="hidden" id="bm-student-id" />
+         </div>
 
         <div class="form-group">
           <label>Booking Type</label>
@@ -137,6 +135,27 @@
     const typeRadios = container.querySelectorAll('input[name="bm-type"]');
     const singleWrap = $("#bm-single-wrap");
     const recurringWrap = $("#bm-recurring-wrap");
+    // ---- Autocomplete for tutor + student ----
+   const tutorAC = window.Autocomplete.attach({
+     input: container.querySelector("#bm-tutor"),
+     hidden: container.querySelector("#bm-tutor-id"),
+     items: context.tutors.map(t => ({ id: t.id, label: t.name })),
+     placeholder: "Search tutor…",
+   });
+   const studentAC = window.Autocomplete.attach({
+     input: container.querySelector("#bm-student"),
+     hidden: container.querySelector("#bm-student-id"),
+     items: context.students.map(s => ({ id: s.id, label: s.name, sub: s.phone || "" })),
+     placeholder: "Search student…",
+   });
+   
+   // Prefill on edit
+   if (booking) {
+     if (booking.tutor_id)   tutorAC.setValue(booking.tutor_id, booking.tutors?.name || "");
+     if (booking.student_id) studentAC.setValue(booking.student_id, booking.students?.name || "");
+   } else if (context.prefillTutorId) {
+     tutorAC.setValue(context.prefillTutorId, "");
+   }
 
     function syncTypeUI() {
       const t = container.querySelector('input[name="bm-type"]:checked').value;
@@ -175,8 +194,8 @@
     }
 
     $("[data-save]").onclick = async () => {
-      const tutorId = $("#bm-tutor").value;
-      const studentId = $("#bm-student").value;
+      const tutorId = tutorAC.getValue();
+      const studentId = studentAC.getValue();
       const type = container.querySelector('input[name="bm-type"]:checked').value;
       const dateVal = $("#bm-date").value;
       const dowVal = parseInt($("#bm-dow").value, 10);
