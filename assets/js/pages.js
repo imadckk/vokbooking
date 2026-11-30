@@ -456,10 +456,24 @@
   // ============================================================
   // Wire up static buttons + boot
   // ============================================================
-  function init() {
+    function init() {
+    // Add buttons
     document.getElementById("add-tutor-btn")?.addEventListener("click", () => openTutorForm(null));
     document.getElementById("add-student-btn")?.addEventListener("click", () => openStudentForm(null));
     document.getElementById("add-closure-btn")?.addEventListener("click", openClosureForm);
+
+    // Sidebar nav — THE MISSING PIECE
+    document.querySelectorAll(".nav-item").forEach(el => {
+      el.addEventListener("click", (e) => {
+        e.preventDefault();
+        document.querySelectorAll(".nav-item").forEach(n => n.classList.remove("active"));
+        el.classList.add("active");
+        const viewKey = el.dataset.view;
+        show(viewKey);
+      });
+    });
+
+    // Start on schedule
     show("schedule");
   }
 
