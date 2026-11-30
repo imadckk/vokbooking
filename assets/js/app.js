@@ -197,7 +197,6 @@
     state.session = session;
     state.currentWeekStart = startOfWeek(nowMYT());
     updateWeekLabel();
-    document.getElementById("content-area")?.classList.add("view-grid-active");
     await refresh();
     requestAnimationFrame(initCalendar);
   }
