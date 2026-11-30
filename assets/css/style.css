@@ -257,8 +257,10 @@ body {
 
 .weekly-column {
   min-width: 0;
+  width: 100%;
+  justify-self: stretch;
+  align-self: start;
 }
-
 
 
 /* ============================================================
