@@ -1,0 +1,352 @@
+/* ============================================================
+   Modal engine + Booking Modal + Day Modal + Confirm dialog
+   Exposes window.Modals.{openBookingModal, openDayModal, confirm, close}
+   ============================================================ */
+(function () {
+  const overlay = document.getElementById("modal-overlay");
+  const container = document.getElementById("modal-container");
+
+  function open(html) {
+    container.innerHTML = html;
+    overlay.classList.remove("is-hidden");
+    document.body.style.overflow = "hidden";
+    // Focus first input
+    setTimeout(() => {
+      container.querySelector("input, select, textarea, button")?.focus();
+    }, 50);
+  }
+
+  function close() {
+    overlay.classList.add("is-hidden");
+    container.innerHTML = "";
+    document.body.style.overflow = "";
+  }
+
+  // Close on backdrop click
+  overlay.addEventListener("click", (e) => {
+    if (e.target === overlay) close();
+  });
+  // Close on Esc
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && !overlay.classList.contains("is-hidden")) close();
+  });
+
+  // ---------- Generic confirm ----------
+  function confirm({ title = "Are you sure?", message = "", confirmText = "Confirm", danger = false }) {
+    return new Promise((resolve) => {
+      open(`
+        <div class="modal-header">
+          <h3 class="modal-title">${title}</h3>
+          <button class="modal-close" data-close>✕</button>
+        </div>
+        <div class="modal-body"><p style="margin:0;font-size:14px;color:var(--color-muted)">${message}</p></div>
+        <div class="modal-footer">
+          <button class="btn btn-ghost" data-cancel>Cancel</button>
+          <button class="btn ${danger ? "btn-danger" : "btn-primary"}" data-confirm>${confirmText}</button>
+        </div>
+      `);
+      container.querySelector("[data-close]").onclick = () => { close(); resolve(false); };
+      container.querySelector("[data-cancel]").onclick = () => { close(); resolve(false); };
+      container.querySelector("[data-confirm]").onclick = () => { close(); resolve(true); };
+    });
+  }
+
+  // ---------- Booking modal ----------
+  /**
+   * Options:
+   *   mode: "create" | "edit"
+   *   initial: { specific_date?, day_of_week?, start_time?, booking? }
+   *   context: { tutors, students, existingBookings, weekStartISO }
+   *   onSaved: () => void
+   */
+  async function openBookingModal(opts) {
+    const { mode = "create", initial = {}, context, onSaved } = opts;
+    const booking = initial.booking || null;
+
+    const isEdit = mode === "edit" && booking;
+    const selectedType = booking?.booking_type || "single";
+    const specificDate = initial.specific_date || booking?.specific_date || "";
+    const dayOfWeek = initial.day_of_week || booking?.day_of_week || 1;
+    const startTime = initial.start_time || booking?.start_time?.slice(0, 5) || "08:00";
+    const endTime = defaultEnd(startTime);
+
+    const days = ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
+    const dayOpts = days.map((d, i) =>
+      `<option value="${i+1}" ${dayOfWeek === i+1 ? "selected" : ""}>${d}</option>`
+    ).join("");
+
+    open(`
+      <div class="modal-header">
+        <h3 class="modal-title">${isEdit ? "Edit Booking" : "New Booking"}</h3>
+        <button class="modal-close" data-close>✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label>Tutor</label>
+          <select id="bm-tutor">
+            ${context.tutors.map(t => `<option value="${t.id}" ${booking?.tutor_id === t.id ? "selected" : ""}>${escapeHtml(t.name)}</option>`).join("")}
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Student</label>
+          <select id="bm-student">
+            ${context.students.map(s => `<option value="${s.id}" ${booking?.student_id === s.id ? "selected" : ""}>${escapeHtml(s.name)}</option>`).join("")}
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Subject</label>
+          <input type="text" id="bm-subject" value="${escapeAttr(booking?.subject || "")}" placeholder="e.g. Mathematics" />
+        </div>
+
+        <div class="form-group">
+          <label>Booking Type</label>
+          <div class="radio-group">
+            <label><input type="radio" name="bm-type" value="single" ${selectedType === "single" ? "checked" : ""}/> Single Date</label>
+            <label><input type="radio" name="bm-type" value="recurring" ${selectedType === "recurring" ? "checked" : ""}/> Recurring Weekly</label>
+          </div>
+        </div>
+
+        <div class="form-group" id="bm-single-wrap">
+          <label>Date</label>
+          <input type="date" id="bm-date" value="${specificDate}" />
+        </div>
+
+        <div class="form-group" id="bm-recurring-wrap">
+          <label>Day of Week</label>
+          <select id="bm-dow">${dayOpts}</select>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label>Start Time</label>
+            <input type="time" id="bm-start" value="${startTime}" step="1800" />
+          </div>
+          <div class="form-group">
+            <label>End Time</label>
+            <input type="time" id="bm-end" value="${endTime}" step="1800" />
+          </div>
+        </div>
+
+        <p class="field-error" id="bm-error" hidden></p>
+      </div>
+      <div class="modal-footer">
+        ${isEdit ? `<button class="btn btn-danger" data-delete>Delete</button>` : ""}
+        <button class="btn btn-ghost" data-close>Cancel</button>
+        <button class="btn btn-primary" data-save>${isEdit ? "Save" : "Create"}</button>
+      </div>
+    `);
+
+    // ---- Local behaviors ----
+    const $ = (sel) => container.querySelector(sel);
+    const typeRadios = container.querySelectorAll('input[name="bm-type"]');
+    const singleWrap = $("#bm-single-wrap");
+    const recurringWrap = $("#bm-recurring-wrap");
+
+    function syncTypeUI() {
+      const t = container.querySelector('input[name="bm-type"]:checked').value;
+      singleWrap.style.display = t === "single" ? "" : "none";
+      recurringWrap.style.display = t === "recurring" ? "" : "none";
+    }
+    typeRadios.forEach(r => r.addEventListener("change", syncTypeUI));
+    syncTypeUI();
+
+    // Auto-set end = start + 2h (fixed 2-hour blocks per blueprint)
+    $("#bm-start").addEventListener("change", (e) => {
+      $("#bm-end").value = addHours(e.target.value, 2);
+    });
+
+    container.querySelectorAll("[data-close]").forEach(b => b.onclick = () => close());
+
+    if (isEdit) {
+      $("[data-delete]").onclick = async () => {
+        const ok = await confirm({
+          title: "Delete booking?",
+          message: booking.booking_type === "recurring"
+            ? "This will delete the entire recurring schedule."
+            : "This booking will be permanently removed.",
+          confirmText: "Delete",
+          danger: true,
+        });
+        if (!ok) return;
+        try {
+          await window.Data.deleteBooking(booking.id);
+          close();
+          onSaved?.();
+        } catch (err) {
+          showError(err.message);
+        }
+      };
+    }
+
+    $("[data-save]").onclick = async () => {
+      const tutorId = $("#bm-tutor").value;
+      const studentId = $("#bm-student").value;
+      const subject = $("#bm-subject").value.trim();
+      const type = container.querySelector('input[name="bm-type"]:checked').value;
+      const dateVal = $("#bm-date").value;
+      const dowVal = parseInt($("#bm-dow").value, 10);
+      const start = $("#bm-start").value;
+      const end = $("#bm-end").value;
+
+      // ---- Validation ----
+      if (!tutorId || !studentId) return showError("Please choose tutor and student.");
+      if (!subject) return showError("Subject is required.");
+      if (type === "single" && !dateVal) return showError("Please pick a date.");
+      if (!start || !end) return showError("Start and end times required.");
+      if (end <= start) return showError("End time must be after start time.");
+      if (!isTwoHourBlock(start, end)) return showError("Bookings must be 2-hour blocks.");
+
+      // Closed date check (single only)
+      if (type === "single" && context.closedDates?.includes(dateVal)) {
+        return showError("That date is closed. Choose another date.");
+      }
+
+      // Overlap pre-check
+      const conflict = window.Data.checkOverlap({
+        tutorId, studentId, startTime: start, endTime: end,
+        bookingType: type,
+        specificDate: type === "single" ? dateVal : null,
+        dayOfWeek: type === "recurring" ? dowVal : null,
+        existingBookings: context.existingBookings,
+        ignoreBookingId: isEdit ? booking.id : null,
+      });
+      if (conflict) return showError(conflict);
+
+      // ---- Submit ----
+      const payload = {
+        tutor_id: tutorId,
+        student_id: studentId,
+        subject,
+        booking_type: type,
+        specific_date: type === "single" ? dateVal : null,
+        day_of_week: type === "recurring" ? dowVal : null,
+        start_time: start,
+        end_time: end,
+      };
+
+      try {
+        if (isEdit) {
+          const { error } = await window.sb.from("bookings").update(payload).eq("id", booking.id);
+          if (error) throw error;
+        } else {
+          await window.Data.createBooking(payload);
+        }
+        close();
+        onSaved?.();
+      } catch (err) {
+        showError(err.message || "Failed to save booking.");
+      }
+    };
+
+    function showError(msg) {
+      const el = $("#bm-error");
+      el.textContent = msg;
+      el.hidden = false;
+    }
+  }
+
+  // ---------- Day modal (click a calendar date) ----------
+  /**
+   * Shows: closure status + all bookings on that date (single + recurring on that dow)
+   * plus buttons to open a new booking prefilled with that date.
+   */
+  async function openDayModal({ dateISO, context, onChanged }) {
+    const isClosed = context.closedDates.includes(dateISO);
+    const dow = window.Data.isoDow(dateISO);
+
+    const dayBookings = context.existingBookings.filter(b => {
+      if (b.booking_type === "single") return b.specific_date === dateISO;
+      return b.day_of_week === dow;
+    }).sort((a, b) => (a.start_time > b.start_time ? 1 : -1));
+
+    const listHtml = dayBookings.length
+      ? dayBookings.map(b => `
+          <div class="booking-slot filled ${b.booking_type === "recurring" ? "recurring" : ""}">
+            <div class="slot-time">${window.Data.timeStr(b.start_time)} – ${window.Data.timeStr(b.end_time)}</div>
+            <div class="slot-main">${escapeHtml(b.subject)}</div>
+            <div class="slot-sub">${escapeHtml(b.tutors?.name || "—")} → ${escapeHtml(b.students?.name || "—")}</div>
+          </div>
+        `).join("")
+      : `<p style="color:var(--color-muted);font-size:13px;margin:0">No bookings on this day.</p>`;
+
+    open(`
+      <div class="modal-header">
+        <h3 class="modal-title">${formatDateHuman(dateISO)}</h3>
+        <button class="modal-close" data-close>✕</button>
+      </div>
+      <div class="modal-body">
+        <div style="margin-bottom:16px;">
+          ${isClosed
+            ? `<div style="padding:10px 12px;background:#fff5f5;border:1px solid #fecaca;border-radius:8px;font-size:13px;color:#b91c1c;">
+                 🚫 This date is closed${context.closedReason[dateISO] ? ` — ${escapeHtml(context.closedReason[dateISO])}` : ""}.
+               </div>`
+            : `<div style="padding:10px 12px;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:8px;font-size:13px;color:#166534;">
+                 ✅ Open for bookings.
+               </div>`}
+        </div>
+        <h4 style="font-size:13px;margin:0 0 8px;color:var(--color-muted);text-transform:uppercase;letter-spacing:0.04em;">Bookings</h4>
+        <div class="day-card-bookings">${listHtml}</div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" data-toggle-close>${isClosed ? "Reopen Date" : "Close Date"}</button>
+        <button class="btn btn-primary" data-new ${isClosed ? "disabled" : ""}>+ New Booking</button>
+      </div>
+    `);
+
+    container.querySelectorAll("[data-close]").forEach(b => b.onclick = () => close());
+
+    container.querySelector("[data-toggle-close]").onclick = async () => {
+      try {
+        if (isClosed) {
+          await window.Data.reopenDate(dateISO);
+        } else {
+          const reason = prompt("Reason (optional):") || "";
+          await window.Data.closeDate(dateISO, reason);
+        }
+        close();
+        onChanged?.();
+      } catch (err) {
+        alert("Failed: " + err.message);
+      }
+    };
+
+    container.querySelector("[data-new]")?.addEventListener("click", () => {
+      close();
+      openBookingModal({
+        mode: "create",
+        initial: { specific_date: dateISO },
+        context,
+        onSaved: onChanged,
+      });
+    });
+  }
+
+  // ---------- Helpers ----------
+  function defaultEnd(start) { return addHours(start, 2); }
+  function addHours(hhmm, n) {
+    if (!hhmm) return "";
+    const [h, m] = hhmm.split(":").map(Number);
+    const total = h * 60 + m + n * 60;
+    return `${String(Math.floor(total/60) % 24).padStart(2,"0")}:${String(total%60).padStart(2,"0")}`;
+  }
+  function isTwoHourBlock(start, end) {
+    if (!start || !end) return false;
+    const [sh, sm] = start.split(":").map(Number);
+    const [eh, em] = end.split(":").map(Number);
+    return (eh * 60 + em) - (sh * 60 + sm) === 120;
+  }
+  function escapeHtml(s) {
+    return String(s ?? "").replace(/[&<>"']/g, c => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    }[c]));
+  }
+  function escapeAttr(s) { return escapeHtml(s); }
+  function formatDateHuman(iso) {
+    const d = new Date(`${iso}T00:00:00`);
+    return d.toLocaleDateString("en-GB", {
+      weekday: "long", day: "numeric", month: "long", year: "numeric"
+    });
+  }
+
+  window.Modals = { openBookingModal, openDayModal, confirm, close };
+})();
