@@ -93,10 +93,6 @@
             ${context.students.map(s => `<option value="${s.id}" ${booking?.student_id === s.id ? "selected" : ""}>${escapeHtml(s.name)}</option>`).join("")}
           </select>
         </div>
-        <div class="form-group">
-          <label>Subject</label>
-          <input type="text" id="bm-subject" value="${escapeAttr(booking?.subject || "")}" placeholder="e.g. Mathematics" />
-        </div>
 
         <div class="form-group">
           <label>Booking Type</label>
@@ -181,7 +177,6 @@
     $("[data-save]").onclick = async () => {
       const tutorId = $("#bm-tutor").value;
       const studentId = $("#bm-student").value;
-      const subject = $("#bm-subject").value.trim();
       const type = container.querySelector('input[name="bm-type"]:checked').value;
       const dateVal = $("#bm-date").value;
       const dowVal = parseInt($("#bm-dow").value, 10);
@@ -190,7 +185,6 @@
 
       // ---- Validation ----
       if (!tutorId || !studentId) return showError("Please choose tutor and student.");
-      if (!subject) return showError("Subject is required.");
       if (type === "single" && !dateVal) return showError("Please pick a date.");
       if (!start || !end) return showError("Start and end times required.");
       if (end <= start) return showError("End time must be after start time.");
@@ -216,7 +210,6 @@
       const payload = {
         tutor_id: tutorId,
         student_id: studentId,
-        subject,
         booking_type: type,
         specific_date: type === "single" ? dateVal : null,
         day_of_week: type === "recurring" ? dowVal : null,
@@ -263,7 +256,6 @@
       ? dayBookings.map(b => `
           <div class="booking-slot filled ${b.booking_type === "recurring" ? "recurring" : ""}">
             <div class="slot-time">${window.Data.timeStr(b.start_time)} – ${window.Data.timeStr(b.end_time)}</div>
-            <div class="slot-main">${escapeHtml(b.subject)}</div>
             <div class="slot-sub">${escapeHtml(b.tutors?.name || "—")} → ${escapeHtml(b.students?.name || "—")}</div>
           </div>
         `).join("")
