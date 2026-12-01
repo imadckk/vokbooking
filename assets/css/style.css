@@ -856,3 +856,69 @@ body {
   color: var(--color-muted);
   text-align: center;
 }
+
+/* ============================================================
+   TIME SLOT CARDS (radio disguised as cards)
+   ============================================================ */
+.slot-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.slot-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: #fff;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, box-shadow 0.15s;
+  user-select: none;
+}
+.slot-card:hover {
+  border-color: var(--color-primary);
+  background: #f5f7ff;
+}
+.slot-card.selected {
+  border-color: var(--color-primary);
+  background: #eef2ff;
+  box-shadow: 0 0 0 2px rgba(79, 70, 229, 0.15);
+}
+
+/* Hide the actual radio, but keep it focusable for accessibility */
+.slot-card input[type="radio"] {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.slot-card:focus-within {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.slot-card-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-text);
+}
+.slot-card.selected .slot-card-label {
+  color: var(--color-primary);
+}
+
+.slot-card-time {
+  font-size: 12px;
+  color: var(--color-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* If a slot card is disabled (e.g. already booked — future feature) */
+.slot-card.is-disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  background: #fafbfc;
+}
