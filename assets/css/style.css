@@ -884,7 +884,7 @@ body {
   border-color: var(--color-primary);
   background: #f5f7ff;
 }
-.slot-card.selected {
+.slot-card:has(input[type="radio"]:checked) {
   border-color: var(--color-primary);
   background: #eef2ff;
   box-shadow: 0 0 0 2px rgba(79, 70, 229, 0.15);
@@ -922,3 +922,5 @@ body {
   cursor: not-allowed;
   background: #fafbfc;
 }
+
+
