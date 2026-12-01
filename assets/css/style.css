@@ -862,7 +862,7 @@ body {
    ============================================================ */
 .slot-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  grid-template-columns: 1fr 1fr;
   gap: 8px;
   margin-top: 4px;
 }
