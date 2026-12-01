@@ -181,11 +181,6 @@
     typeRadios.forEach(r => r.addEventListener("change", syncTypeUI));
     syncTypeUI();
 
-    // Auto-set end = start + 2h (fixed 2-hour blocks per blueprint)
-    $("#bm-start").addEventListener("change", (e) => {
-      $("#bm-end").value = addHours(e.target.value, 2);
-    });
-
     container.querySelectorAll("[data-close]").forEach(b => b.onclick = () => close());
 
     if (isEdit) {
@@ -357,12 +352,7 @@
     const total = h * 60 + m + n * 60;
     return `${String(Math.floor(total/60) % 24).padStart(2,"0")}:${String(total%60).padStart(2,"0")}`;
   }
-  function isTwoHourBlock(start, end) {
-    if (!start || !end) return false;
-    const [sh, sm] = start.split(":").map(Number);
-    const [eh, em] = end.split(":").map(Number);
-    return (eh * 60 + em) - (sh * 60 + sm) === 120;
-  }
+  
   function escapeHtml(s) {
     return String(s ?? "").replace(/[&<>"']/g, c => ({
       "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
