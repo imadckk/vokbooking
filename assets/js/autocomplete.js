@@ -75,21 +75,22 @@
       render();
     }
 
-    function selectItem(item) {
-      if (!item) return;
-      selectedItem = item;
-      input.value = item.label;
-      hidden.value = item.id;
-      list.classList.add("is-hidden");
-      onSelect && onSelect(item);
-    }
+       function selectItem(item) {
+         if (!item) return;
+         selectedItem = item;
+         input.value = item.label;
+         hidden.value = item.id;
+         hidden.dispatchEvent(new Event("change", { bubbles: true }));  // NEW
+         list.classList.add("is-hidden");
+         onSelect && onSelect(item);
+       }
 
     function clearSelection() {
       selectedItem = null;
       hidden.value = "";
+      hidden.dispatchEvent(new Event("change", { bubbles: true }));  // NEW
       onClear && onClear();
     }
-
     // ----- Input events -----
     input.addEventListener("focus", () => {
       filter(input.value === selectedItem?.label ? "" : input.value);
