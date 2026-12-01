@@ -88,7 +88,7 @@
     bookingType, specificDate, dayOfWeek,
     existingBookings, ignoreBookingId = null,
   }) {
-    const overlaps = (aStart, aEnd, bStart, bEnd) => aStart < bEnd && bEnd > bStart;
+    const overlaps = (aStart, aEnd, bStart, bEnd) => aStart < bEnd && aEnd > bStart;
 
     for (const b of existingBookings) {
       if (b.id === ignoreBookingId) continue;
