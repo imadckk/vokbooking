@@ -921,6 +921,8 @@ body {
   opacity: 0.45;
   cursor: not-allowed;
   background: #fafbfc;
+  pointer-events: none;
 }
+
 
 
