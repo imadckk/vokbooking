@@ -195,12 +195,14 @@
 
         const radio = card.querySelector('input[type="radio"]');
         if (conflict) {
-          card.classList.add("is-disabled");
-          radio.disabled = true;
-        } else {
-          card.classList.remove("is-disabled");
-          radio.disabled = false;
-        }
+           card.classList.add("is-disabled");
+           radio.disabled = true;
+           card.title = conflict;  
+         } else {
+           card.classList.remove("is-disabled");
+           radio.disabled = false;
+           card.title = "";       
+         }
       });
 
       // If the currently-selected slot just became disabled, pick another
