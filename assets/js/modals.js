@@ -112,13 +112,18 @@
 
         <div class="form-row">
           <div class="form-group">
-            <label>Start Time</label>
-            <input type="time" id="bm-start" value="${startTime}" step="1800" />
-          </div>
-          <div class="form-group">
-            <label>End Time</label>
-            <input type="time" id="bm-end" value="${endTime}" step="1800" />
-          </div>
+           <label>Time Slot</label>
+           <div class="slot-grid" id="bm-slot-grid">
+             ${window.Data.TIME_SLOTS.map(slot => `
+               <label class="slot-card ${slot.start === startTime ? "selected" : ""}" data-start="${slot.start}" data-end="${slot.end}">
+                 <input type="radio" name="bm-slot" value="${slot.start}" ${slot.start === startTime ? "checked" : ""} />
+                 <div class="slot-card-label">${slot.label}</div>
+                 <div class="slot-card-time">${slot.sub}</div>
+               </label>
+             `).join("")}
+           </div>
+           <p class="field-hint" id="bm-slot-error" hidden></p>
+         </div>
         </div>
 
         <p class="field-error" id="bm-error" hidden></p>
@@ -210,15 +215,16 @@
       const type = container.querySelector('input[name="bm-type"]:checked').value;
       const dateVal = $("#bm-date").value;
       const dowVal = parseInt($("#bm-dow").value, 10);
-      const start = $("#bm-start").value;
-      const end = $("#bm-end").value;
+      const selectedSlotRadio = container.querySelector('input[name="bm-slot"]:checked');
+      if (!selectedSlotRadio) return showError("Please choose a time slot.");
+      const slotCard = selectedSlotRadio.closest(".slot-card");
+      const start = slotCard.dataset.start;
+      const end = slotCard.dataset.end;
 
       // ---- Validation ----
       if (!tutorId || !studentId) return showError("Please choose tutor and student.");
       if (type === "single" && !dateVal) return showError("Please pick a date.");
-      if (!start || !end) return showError("Start and end times required.");
-      if (end <= start) return showError("End time must be after start time.");
-      if (!isTwoHourBlock(start, end)) return showError("Bookings must be 2-hour blocks.");
+      
 
       // Closed date check (single only)
       if (type === "single" && context.closedDates?.includes(dateVal)) {
