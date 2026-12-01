@@ -179,6 +179,7 @@
     const { Calendar } = window.VanillaCalendarPro;
     state.calendar = new Calendar("#calendar-container", {
       selected: { dates: [toISO(nowMYT())] },
+      disableDatesPast: true,
       settings: {
         iso8601: true,
         selection: { day: "single", month: false, year: false },
