@@ -141,44 +141,103 @@
     const singleWrap = $("#bm-single-wrap");
     const recurringWrap = $("#bm-recurring-wrap");
     // ---- Autocomplete for tutor + student ----
-   const tutorAC = window.Autocomplete.attach({
-     input: container.querySelector("#bm-tutor"),
-     hidden: container.querySelector("#bm-tutor-id"),
-     items: context.tutors.map(t => ({
-       id: t.id,
-       label: t.name,
-       sub: t.ic ? `IC: ${t.ic}` : "",
-     })),
-     placeholder: "Search tutor…",
-   });
-   const studentAC = window.Autocomplete.attach({
-     input: container.querySelector("#bm-student"),
-     hidden: container.querySelector("#bm-student-id"),
-     items: context.students.map(s => ({
-       id: s.id,
-       label: s.name,
-       sub: [
-         s.ic ? `IC: ${s.ic}` : "",
-         s.phone ? `📞 ${s.phone}` : "",
-       ].filter(Boolean).join("  ·  "),
-     })),
-     placeholder: "Search student…",
-   });
-   
-   // Prefill on edit
-   if (booking) {
-     if (booking.tutor_id)   tutorAC.setValue(booking.tutor_id, booking.tutors?.name || "");
-     if (booking.student_id) studentAC.setValue(booking.student_id, booking.students?.name || "");
-   } else if (context.prefillTutorId) {
-     tutorAC.setValue(context.prefillTutorId, "");
-   }
+       const tutorAC = window.Autocomplete.attach({
+      input: container.querySelector("#bm-tutor"),
+      hidden: container.querySelector("#bm-tutor-id"),
+      items: context.tutors.map(t => ({
+        id: t.id,
+        label: t.name,
+        sub: t.ic ? `IC: ${t.ic}` : "",
+      })),
+      placeholder: "Search tutor…",
+    });
+    const studentAC = window.Autocomplete.attach({
+      input: container.querySelector("#bm-student"),
+      hidden: container.querySelector("#bm-student-id"),
+      items: context.students.map(s => ({
+        id: s.id,
+        label: s.name,
+        sub: [
+          s.ic ? `IC: ${s.ic}` : "",
+          s.phone ? `📞 ${s.phone}` : "",
+        ].filter(Boolean).join("  ·  "),
+      })),
+      placeholder: "Search student…",
+    });
+
+    // ---- Slot availability ----
+    function refreshSlotAvailability() {
+      const tutorId = tutorAC.getValue();
+      const studentId = studentAC.getValue();
+      const type = container.querySelector('input[name="bm-type"]:checked').value;
+      const dateISO = $("#bm-date").value;
+      const dow = parseInt($("#bm-dow").value, 10);
+
+      const cards = container.querySelectorAll(".slot-card");
+      cards.forEach(card => {
+        const start = card.dataset.start;
+        const end = card.dataset.end;
+        let conflict = null;
+
+        if (tutorId && studentId) {
+          conflict = window.Data.checkOverlap({
+            tutorId,
+            studentId,
+            startTime: start,
+            endTime: end,
+            bookingType: type,
+            specificDate: type === "single" ? dateISO : null,
+            dayOfWeek: type === "recurring" ? dow : null,
+            existingBookings: context.existingBookings,
+            ignoreBookingId: isEdit ? booking.id : null,
+          });
+        }
+
+        const radio = card.querySelector('input[type="radio"]');
+        if (conflict) {
+          card.classList.add("is-disabled");
+          radio.disabled = true;
+        } else {
+          card.classList.remove("is-disabled");
+          radio.disabled = false;
+        }
+      });
+
+      // If the currently-selected slot just became disabled, pick another
+      const selected = container.querySelector('input[name="bm-slot"]:checked');
+      if (selected && selected.disabled) {
+        selected.checked = false;
+        const anyAvailable = container.querySelector('input[name="bm-slot"]:not(:disabled)');
+        if (anyAvailable) anyAvailable.checked = true;
+      }
+    }
+
+    // Re-run availability whenever inputs that affect conflicts change
+    container.querySelector("#bm-tutor-id").addEventListener("change", refreshSlotAvailability);
+    container.querySelector("#bm-student-id").addEventListener("change", refreshSlotAvailability);
+    $("#bm-date").addEventListener("change", refreshSlotAvailability);
+    $("#bm-dow").addEventListener("change", refreshSlotAvailability);
+
+    // Prefill on edit
+    if (booking) {
+      if (booking.tutor_id)   tutorAC.setValue(booking.tutor_id, booking.tutors?.name || "");
+      if (booking.student_id) studentAC.setValue(booking.student_id, booking.students?.name || "");
+    } else if (context.prefillTutorId) {
+      tutorAC.setValue(context.prefillTutorId, "");
+    }
+
+    // Initial availability check
+    refreshSlotAvailability();
 
     function syncTypeUI() {
       const t = container.querySelector('input[name="bm-type"]:checked').value;
       singleWrap.style.display = t === "single" ? "" : "none";
       recurringWrap.style.display = t === "recurring" ? "" : "none";
     }
-    typeRadios.forEach(r => r.addEventListener("change", syncTypeUI));
+    typeRadios.forEach(r => r.addEventListener("change", () => {
+      syncTypeUI();
+      refreshSlotAvailability();
+    }));
     syncTypeUI();
 
     container.querySelectorAll("[data-close]").forEach(b => b.onclick = () => close());
