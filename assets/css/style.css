@@ -926,15 +926,15 @@ body {
 .slot-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 8px;
+  gap: 6px;
   margin-top: 4px;
-  justify-items: stretch;  /* default is stretch, but explicit */
-  align-items: stretch;
+  max-width: 440px;
+  margin-left: auto;
+  margin-right: auto;
 }
 
-.slot-card {
-  width: 100%;
-  box-sizing: border-box;
+.slot-card:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
 }
 
 
