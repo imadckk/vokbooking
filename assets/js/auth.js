@@ -20,11 +20,14 @@ if (window.Debug) window.Debug.log("auth.js loaded", "dim");
   const logoutBtn   = document.getElementById("logout-button");
 
   function showLogin() {
-    loginScreen.style.display = "flex";
-    dashboard.style.display = "none";
-    // Re-focus the password field for convenience
-    document.getElementById("login-password")?.focus();
-  }
+  loginScreen.style.display = "flex";
+  dashboard.style.display = "none";
+  document.getElementById("login-password")?.focus();
+  // Ensure the mobile drawer is closed
+  document.getElementById("mobile-drawer")?.classList.remove("is-open");
+  document.getElementById("mobile-drawer-backdrop")?.classList.remove("is-open");
+  document.body.style.overflow = "";
+}
 
   function showDashboard() {
     loginScreen.style.display = "none";
