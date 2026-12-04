@@ -462,16 +462,48 @@
     document.getElementById("add-student-btn")?.addEventListener("click", () => openStudentForm(null));
     document.getElementById("add-closure-btn")?.addEventListener("click", openClosureForm);
 
-    // Sidebar nav — THE MISSING PIECE
-    document.querySelectorAll(".nav-item").forEach(el => {
-      el.addEventListener("click", (e) => {
-        e.preventDefault();
-        document.querySelectorAll(".nav-item").forEach(n => n.classList.remove("active"));
-        el.classList.add("active");
-        const viewKey = el.dataset.view;
-        show(viewKey);
-      });
-    });
+    // Mobile hamburger
+   const menuBtn    = document.getElementById("mobile-menu-btn");
+   const drawer     = document.getElementById("mobile-drawer");
+   const backdrop   = document.getElementById("mobile-drawer-backdrop");
+   const drawerClose = document.getElementById("mobile-drawer-close");
+   
+   function openDrawer() {
+     drawer?.classList.add("is-open");
+     backdrop?.classList.add("is-open");
+     menuBtn?.setAttribute("aria-expanded", "true");
+     document.body.style.overflow = "hidden";
+   }
+   function closeDrawer() {
+     drawer?.classList.remove("is-open");
+     backdrop?.classList.remove("is-open");
+     menuBtn?.setAttribute("aria-expanded", "false");
+     document.body.style.overflow = "";
+   }
+   
+   menuBtn?.addEventListener("click", openDrawer);
+   drawerClose?.addEventListener("click", closeDrawer);
+   backdrop?.addEventListener("click", closeDrawer);
+   
+   // Mobile logout button in drawer
+   document.getElementById("mobile-logout-button")?.addEventListener("click", () => {
+     closeDrawer();
+     window.Auth?.logout?.();
+   });
+
+    // Sidebar nav — handles BOTH desktop sidebar and mobile drawer
+   document.querySelectorAll(".nav-item").forEach(el => {
+     el.addEventListener("click", (e) => {
+       e.preventDefault();
+       document.querySelectorAll(".nav-item").forEach(n => n.classList.remove("active"));
+       el.classList.add("active");
+       const viewKey = el.dataset.view;
+       show(viewKey);
+       // Also close the mobile drawer if open
+       document.getElementById("mobile-drawer")?.classList.remove("is-open");
+       document.getElementById("mobile-drawer-backdrop")?.classList.remove("is-open");
+     });
+   });
 
     // Start on schedule
     show("schedule");
