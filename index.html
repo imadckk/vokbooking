@@ -61,6 +61,29 @@
        ============================================================ -->
   <div id="dashboard" class="dashboard" style="display: none;">
 
+    <!-- Mobile floating hamburger -->
+    <button id="mobile-menu-btn" class="mobile-menu-btn" aria-label="Open menu" aria-expanded="false">
+      <span></span><span></span><span></span>
+    </button>
+    
+    <!-- Mobile drawer backdrop -->
+    <div id="mobile-drawer-backdrop" class="mobile-drawer-backdrop"></div>
+    
+    <!-- Mobile drawer (reuses the same nav links) -->
+    <aside id="mobile-drawer" class="mobile-drawer">
+      <div class="mobile-drawer-header">
+        <span class="sidebar-brand">📚 Booking Admin</span>
+        <button id="mobile-drawer-close" class="mobile-drawer-close" aria-label="Close menu">✕</button>
+      </div>
+      <nav class="mobile-drawer-nav">
+        <a href="#" class="nav-item active" data-view="schedule">📅 Schedule</a>
+        <a href="#" class="nav-item" data-view="tutors">👨‍🏫 Tutors</a>
+        <a href="#" class="nav-item" data-view="students">🎓 Students</a>
+        <a href="#" class="nav-item" data-view="closures">🚫 Closures</a>
+      </nav>
+      <button id="mobile-logout-button" class="btn btn-ghost logout-btn">↩ Logout</button>
+    </aside>
+
     <!-- SIDEBAR -->
     <aside class="sidebar">
       <div class="sidebar-brand">📚 Booking Admin</div>
