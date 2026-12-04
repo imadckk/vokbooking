@@ -5,11 +5,11 @@
 (function () {
   const sb = () => window.sb;
   const TIME_SLOTS = [
-     { start: "08:00", end: "10:00", label: "Morning",         sub: "8:00 – 10:00" },
-     { start: "10:00", end: "12:00", label: "Late Morning",    sub: "10:00 – 12:00" },
-     { start: "13:00", end: "15:00", label: "Early Afternoon", sub: "1:00 – 3:00" },
-     { start: "15:00", end: "17:00", label: "Late Afternoon",  sub: "3:00 – 5:00" },
-     { start: "17:00", end: "19:00", label: "Evening",         sub: "5:00 – 7:00" },
+     { start: "08:00", end: "10:00", label: "SESI 1",         sub: "8:00 – 10:00" },
+     { start: "10:00", end: "12:00", label: "SESI 2",    sub: "10:00 – 12:00" },
+     { start: "13:00", end: "15:00", label: "SESI 3", sub: "1:00 – 3:00" },
+     { start: "15:00", end: "17:00", label: "SESI 4",  sub: "3:00 – 5:00" },
+     { start: "17:00", end: "19:00", label: "SESI 5",         sub: "5:00 – 7:00" },
    ];
 
   // ---------- Helpers ----------
