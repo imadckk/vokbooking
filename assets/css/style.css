@@ -278,45 +278,139 @@ body {
 }
 
 @media (max-width: 640px) {
+  /* Hide the desktop sidebar entirely */
+  .sidebar { display: none; }
+
   .dashboard {
     grid-template-columns: 1fr;
-    padding-bottom: 64px; /* space for bottom nav */
+    padding-bottom: 24px; /* small breathing room, no bottom bar anymore */
   }
-  .sidebar {
-    position: fixed;
-    bottom: 0;
-    left: 0;
-    right: 0;
-    height: 60px;
-    flex-direction: row;
-    justify-content: space-around;
-    align-items: center;
-    padding: 4px 8px;
-    border-right: none;
-    border-top: 1px solid var(--color-border);
-    z-index: 50;
-  }
-  .sidebar-brand { display: none; }
-  .sidebar-nav {
-    flex-direction: row;
-    flex: 0;
-    gap: 4px;
-  }
-  .nav-item {
-    font-size: 11px;
-    padding: 6px 10px;
-    text-align: center;
-    white-space: nowrap;
-  }
-  .logout-btn {
-    margin: 0;
-    padding: 6px 10px;
-    font-size: 11px;
-  }
+
   .context-title { font-size: 16px; }
   .week-label { min-width: 100px; font-size: 12px; }
-  .filter-select { display: none; } /* optional: hide on tiny screens */
+  .filter-select { display: none; }
 }
+
+/* ============================================================
+   MOBILE HAMBURGER MENU (floating)
+   ============================================================ */
+.mobile-menu-btn,
+.mobile-drawer,
+.mobile-drawer-backdrop {
+  display: none; /* hidden on desktop */
+}
+
+@media (max-width: 640px) {
+  /* Floating circular hamburger button */
+  .mobile-menu-btn {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 4px;
+    position: fixed;
+    right: 16px;
+    bottom: 72px;             /* above the 🛠 debug toggle */
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    border: 1px solid var(--color-border);
+    background: var(--color-surface);
+    box-shadow: 0 4px 16px rgba(16, 24, 40, 0.18);
+    cursor: pointer;
+    z-index: 900;
+    padding: 0;
+    transition: transform 0.15s, background 0.15s;
+  }
+  .mobile-menu-btn:active { transform: scale(0.95); }
+  .mobile-menu-btn span {
+    display: block;
+    width: 20px;
+    height: 2px;
+    background: var(--color-text);
+    border-radius: 2px;
+    transition: transform 0.2s, opacity 0.2s;
+  }
+
+  /* Backdrop */
+  .mobile-drawer-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background: rgba(16, 24, 40, 0.45);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s;
+    z-index: 950;
+  }
+  .mobile-drawer-backdrop.is-open {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  /* Slide-in drawer */
+  .mobile-drawer {
+    display: flex;
+    flex-direction: column;
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: min(300px, 85vw);
+    background: var(--color-surface);
+    border-left: 1px solid var(--color-border);
+    box-shadow: -4px 0 24px rgba(16, 24, 40, 0.15);
+    transform: translateX(100%);
+    transition: transform 0.25s ease;
+    z-index: 960;
+    padding: 16px;
+    gap: 12px;
+  }
+  .mobile-drawer.is-open {
+    transform: translateX(0);
+  }
+
+  .mobile-drawer-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--color-border);
+  }
+  .mobile-drawer-header .sidebar-brand {
+    display: block;
+    padding: 0;
+    font-size: 14px;
+  }
+  .mobile-drawer-close {
+    background: none;
+    border: none;
+    font-size: 20px;
+    color: var(--color-muted);
+    cursor: pointer;
+    line-height: 1;
+    padding: 4px;
+  }
+
+  .mobile-drawer-nav {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    flex: 1;
+  }
+  .mobile-drawer-nav .nav-item {
+    font-size: 15px;
+    padding: 12px 14px;
+  }
+
+  .mobile-drawer .logout-btn {
+    margin-top: auto;
+    text-align: left;
+    font-size: 15px;
+    padding: 12px 14px;
+  }
+}
+
 
 /* ============================================================
    WEEKLY CARDS
