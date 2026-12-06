@@ -60,7 +60,7 @@
     const { data, error } = await sb()
       .from("bookings")
       .select(`
-        id, tutor_id, student_id, booking_type,
+        id, tutor_id, student_id, booking_type, class,
         specific_date, day_of_week, start_time, end_time, is_cancelled,
         tutors: tutor_id ( id, name ),
         students: student_id ( id, name )
