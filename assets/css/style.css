@@ -1038,4 +1038,58 @@ body {
   border-radius: 50%;
 }
 
+.class-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.class-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 12px 8px;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  cursor: pointer;
+  background: #fff;
+  transition: border-color .15s, background .15s, box-shadow .15s;
+}
+
+.class-card:hover {
+  border-color: #9ca3af;
+}
+
+.class-card input[type="radio"] {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.class-card.selected {
+  border-color: #2563eb;
+  background: #eff6ff;
+  box-shadow: 0 0 0 2px rgba(37, 99, 235, .15);
+}
+
+.class-card-icon {
+  font-size: 22px;
+  line-height: 1;
+}
+
+.class-card-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: #111827;
+}
+
+.slot-class {
+  font-size: 11px;
+  color: var(--color-muted, #6b7280);
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  margin-top: 2px;
+}
 
