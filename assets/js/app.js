@@ -177,9 +177,17 @@
     if (!container) return;
     container.innerHTML = "";
     const { Calendar } = window.VanillaCalendarPro;
+
+    const popupsConfig = {};
+     state.closedDates.forEach(date => {
+       popupsConfig[date] = { modifier: 'closed-date-highlight' };
+     });
+     
     state.calendar = new Calendar("#calendar-container", {
       selected: { dates: [toISO(nowMYT())] },
       disableDatesPast: true,
+      extensions: [annotations],
+      popups: popupsConfig,   
       settings: {
         iso8601: true,
         selection: { day: "single", month: false, year: false },
