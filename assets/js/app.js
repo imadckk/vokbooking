@@ -186,7 +186,6 @@
     state.calendar = new Calendar("#calendar-container", {
       selected: { dates: [toISO(nowMYT())] },
       disableDatesPast: true,
-      extensions: [annotations],
       popups: popupsConfig,   
       settings: {
         iso8601: true,
