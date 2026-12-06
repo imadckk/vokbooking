@@ -6,6 +6,14 @@
   const overlay = document.getElementById("modal-overlay");
   const container = document.getElementById("modal-container");
 
+  // ---------- Class options ----------
+  const CLASSES = [
+    { value: "lorry",   label: "Lorry",   icon: "🚚" },
+    { value: "besendi", label: "Besendi", icon: "🚛" },
+    { value: "bas",     label: "Bas",     icon: "🚌" },
+  ];
+  const DEFAULT_CLASS = "lorry";
+
   function open(html) {
     container.innerHTML = html;
     overlay.classList.remove("is-hidden");
@@ -69,6 +77,7 @@
     const dayOfWeek = initial.day_of_week || booking?.day_of_week || 1;
     const startTime = initial.start_time || booking?.start_time?.slice(0, 5) || "08:00";
     const endTime = defaultEnd(startTime);
+    const selectedClass = booking?.class || DEFAULT_CLASS;
 
     const days = ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
     const dayOpts = days.map((d, i) =>
@@ -108,6 +117,19 @@
         <div class="form-group" id="bm-recurring-wrap">
           <label>Day of Week</label>
           <select id="bm-dow">${dayOpts}</select>
+        </div>
+
+        <div class="form-group">
+          <label>Class</label>
+          <div class="class-grid" id="bm-class-grid">
+            ${CLASSES.map(c => `
+              <label class="class-card ${c.value === selectedClass ? "selected" : ""}" data-class="${c.value}">
+                <input type="radio" name="bm-class" value="${c.value}" ${c.value === selectedClass ? "checked" : ""} />
+                <div class="class-card-icon">${c.icon}</div>
+                <div class="class-card-label">${c.label}</div>
+              </label>
+            `).join("")}
+          </div>
         </div>
 
         <div class="form-row">
@@ -242,6 +264,18 @@
     }));
     syncTypeUI();
 
+    // ---- Class card selection ----
+    container.querySelectorAll('input[name="bm-class"]').forEach(radio => {
+      radio.addEventListener("change", () => {
+        container.querySelectorAll(".class-card").forEach(card => {
+          card.classList.toggle(
+            "selected",
+            card.querySelector('input[name="bm-class"]').checked
+          );
+        });
+      });
+    });
+
     container.querySelectorAll("[data-close]").forEach(b => b.onclick = () => close());
 
     if (isEdit) {
@@ -277,6 +311,10 @@
       const start = slotCard.dataset.start;
       const end = slotCard.dataset.end;
 
+      const selectedClassRadio = container.querySelector('input[name="bm-class"]:checked');
+      if (!selectedClassRadio) return showError("Please choose a class.");
+      const classVal = selectedClassRadio.value;
+
       // ---- Validation ----
       if (!tutorId || !studentId) return showError("Please choose tutor and student.");
       if (type === "single" && !dateVal) return showError("Please pick a date.");
@@ -303,6 +341,7 @@
         tutor_id: tutorId,
         student_id: studentId,
         booking_type: type,
+        class: classVal,
         specific_date: type === "single" ? dateVal : null,
         day_of_week: type === "recurring" ? dowVal : null,
         start_time: start,
@@ -349,6 +388,7 @@
           <div class="booking-slot filled ${b.booking_type === "recurring" ? "recurring" : ""}">
             <div class="slot-time">${window.Data.timeStr(b.start_time)} – ${window.Data.timeStr(b.end_time)}</div>
             <div class="slot-sub">${escapeHtml(b.tutors?.name || "—")} → ${escapeHtml(b.students?.name || "—")}</div>
+            <div class="slot-class">${escapeHtml(b.class || DEFAULT_CLASS)}</div>
           </div>
         `).join("")
       : `<p style="color:var(--color-muted);font-size:13px;margin:0">No bookings on this day.</p>`;
