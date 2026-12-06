@@ -30,6 +30,18 @@
     document.body.style.overflow = "";
   }
 
+ function toast(message, type = "success") {
+     const el = document.createElement("div");
+     el.className = `app-toast app-toast-${type}`;
+     el.textContent = message;
+     document.body.appendChild(el);
+     requestAnimationFrame(() => el.classList.add("is-visible"));
+     setTimeout(() => {
+       el.classList.remove("is-visible");
+       setTimeout(() => el.remove(), 300);
+     }, 2600);
+   }
+
   // Close on backdrop click
   overlay.addEventListener("click", (e) => {
     if (e.target === overlay) close();
@@ -467,5 +479,5 @@
     });
   }
 
-  window.Modals = { openBookingModal, openDayModal, confirm, close };
+  window.Modals = { openBookingModal, openDayModal, confirm, close, toast };
 })();
