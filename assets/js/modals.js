@@ -71,7 +71,7 @@
     });
   }
 
-  // ---------- Booking modal ----------
+    // ---------- Booking modal ----------
   /**
    * Options:
    *   mode: "create" | "edit"
@@ -304,6 +304,7 @@
         try {
           await window.Data.deleteBooking(booking.id);
           close();
+          toast("Booking deleted");
           onSaved?.();
         } catch (err) {
           showError(err.message);
@@ -348,6 +349,18 @@
       });
       if (conflict) return showError(conflict);
 
+      // ---- Confirmation before submit ----
+      const when = type === "single"
+        ? formatDateHuman(dateVal)
+        : `${days[dowVal - 1]} (weekly)`;
+      const summary = `${when} · ${start}–${end} · ${classVal.charAt(0).toUpperCase() + classVal.slice(1)}`;
+      const ok = await confirm({
+        title: isEdit ? "Save changes?" : "Create this booking?",
+        message: summary,
+        confirmText: isEdit ? "Save" : "Create",
+      });
+      if (!ok) return;
+
       // ---- Submit ----
       const payload = {
         tutor_id: tutorId,
@@ -364,10 +377,13 @@
         if (isEdit) {
           const { error } = await window.sb.from("bookings").update(payload).eq("id", booking.id);
           if (error) throw error;
+          close();
+          toast("Booking updated");
         } else {
           await window.Data.createBooking(payload);
+          close();
+          toast("Booking created");
         }
-        close();
         onSaved?.();
       } catch (err) {
         showError(err.message || "Failed to save booking.");
