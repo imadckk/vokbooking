@@ -1031,4 +1031,11 @@ body {
   grid-column: 1 / -1;
 }
 
+.closed-date-highlight {
+  background-color: #fee2e2 !important;
+  color: #b91c1c !important;
+  text-decoration: line-through;
+  border-radius: 50%;
+}
+
 
