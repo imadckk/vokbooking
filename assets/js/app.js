@@ -46,17 +46,19 @@
   }
 
   // ---------- Weekly card render ----------
-  function renderWeeklyCards() {
+    function renderWeeklyCards() {
     const container = document.getElementById("weekly-cards");
     if (!container) return;
     container.innerHTML = "";
 
     const DAYS = ["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"];
+    const todayISO = toISO(nowMYT());   // ← NEW
 
     for (let i = 0; i < 7; i++) {
       const day = addDays(state.currentWeekStart, i);
       const iso = toISO(day);
       const isClosed = state.closedDates.includes(iso);
+      const isPast = iso < todayISO;    // ← NEW (string compare works for YYYY-MM-DD)
       const dow = window.Data.isoDow(iso);
 
       const dayBookings = state.existingBookings
@@ -64,7 +66,7 @@
         .sort((a, b) => (a.start_time > b.start_time ? 1 : -1));
 
       const card = document.createElement("div");
-      card.className = "day-card";
+      card.className = "day-card" + (isPast ? " is-past" : "");   // ← NEW class
       card.innerHTML = `
         <div class="day-card-header">
           <strong>${DAYS[i]}</strong>
@@ -77,8 +79,13 @@
       if (isClosed) {
         slotContainer.innerHTML = `<div class="booking-slot closed">🚫 Closed${state.closedReason[iso] ? ` — ${escapeHtml(state.closedReason[iso])}` : ""}</div>`;
       } else if (dayBookings.length === 0) {
-        slotContainer.innerHTML = `<div class="booking-slot empty" data-new-slot>+ Click to add a booking</div>`;
-        slotContainer.firstChild.addEventListener("click", () => openNewBookingForDate(iso));
+        if (isPast) {
+          // Past + empty: no add prompt
+          slotContainer.innerHTML = `<div class="booking-slot empty past">—</div>`;
+        } else {
+          slotContainer.innerHTML = `<div class="booking-slot empty" data-new-slot>+ Click to add a booking</div>`;
+          slotContainer.firstChild.addEventListener("click", () => openNewBookingForDate(iso));
+        }
       } else {
         dayBookings.forEach(b => {
           const slot = document.createElement("div");
@@ -86,15 +93,20 @@
           slot.innerHTML = `
             <div class="slot-time">${window.Data.timeStr(b.start_time)} – ${window.Data.timeStr(b.end_time)}</div>
             <div class="slot-sub">${escapeHtml(b.tutors?.name || "—")} → ${escapeHtml(b.students?.name || "—")}</div>
+            <div class="slot-class">${escapeHtml(b.class || "lorry")}</div>
           `;
           slot.addEventListener("click", () => openEditBooking(b));
           slotContainer.appendChild(slot);
         });
-        const addSlot = document.createElement("div");
-        addSlot.className = "booking-slot empty";
-        addSlot.textContent = "+ Add another booking";
-        addSlot.addEventListener("click", () => openNewBookingForDate(iso));
-        slotContainer.appendChild(addSlot);
+
+        // Only show "add another" when not past
+        if (!isPast) {
+          const addSlot = document.createElement("div");
+          addSlot.className = "booking-slot empty";
+          addSlot.textContent = "+ Add another booking";
+          addSlot.addEventListener("click", () => openNewBookingForDate(iso));
+          slotContainer.appendChild(addSlot);
+        }
       }
 
       container.appendChild(card);
@@ -123,7 +135,16 @@
     }
   }
 
-  function openNewBookingForDate(iso) {
+    function openNewBookingForDate(iso) {
+    const todayISO = toISO(nowMYT());
+    if (iso < todayISO) {
+      window.Modals.confirm({
+        title: "Past date",
+        message: "You can't create a booking on a date that has already passed.",
+        confirmText: "OK",
+      });
+      return;
+    }
     if (state.tutors.length === 0 || state.students.length === 0) {
       window.Modals.confirm({
         title: "Missing data",
