@@ -1123,3 +1123,19 @@ body {
 .app-toast.is-visible { opacity: 1; transform: translateX(-50%) translateY(0); }
 .app-toast-success { background: #166534; }
 .app-toast-error   { background: #b91c1c; }
+
+/* Vanilla Calendar Pro — normalize weekend color to match weekdays */
+#calendar-container .vcal-day.vcal-day--weekend,
+#calendar-container .vcal-day.vcal-day--saturday,
+#calendar-container .vcal-day.vcal-day--sunday,
+#calendar-container .vcal-day[data-vcal-day="6"],
+#calendar-container .vcal-day[data-vcal-day="0"] {
+  color: inherit;
+}
+
+/* If the lib uses CSS variables for the weekend accent, override those too */
+#calendar-container {
+  --vc-color-weekend: var(--color-text, #111827);
+  --vc-color-saturday: var(--color-text, #111827);
+  --vc-color-sunday:   var(--color-text, #111827);
+}
