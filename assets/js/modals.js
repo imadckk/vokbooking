@@ -402,9 +402,17 @@
    * Shows: closure status + all bookings on that date (single + recurring on that dow)
    * plus buttons to open a new booking prefilled with that date.
    */
-  async function openDayModal({ dateISO, context, onChanged }) {
+async function openDayModal({ dateISO, context, onChanged }) {
     const isClosed = context.closedDates.includes(dateISO);
     const dow = window.Data.isoDow(dateISO);
+
+    // ---- Past-date check (MYT wall-clock) ----
+    const todayISO = (() => {
+      const d = new Date(new Date().toLocaleString("en-US", { timeZone: "Asia/Kuala_Lumpur" }));
+      const p = (n) => String(n).padStart(2, "0");
+      return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+    })();
+    const isPast = dateISO < todayISO;
 
     const dayBookings = context.existingBookings.filter(b => {
       if (b.booking_type === "single") return b.specific_date === dateISO;
@@ -416,10 +424,45 @@
           <div class="booking-slot filled ${b.booking_type === "recurring" ? "recurring" : ""}">
             <div class="slot-time">${window.Data.timeStr(b.start_time)} – ${window.Data.timeStr(b.end_time)}</div>
             <div class="slot-sub">${escapeHtml(b.tutors?.name || "—")} → ${escapeHtml(b.students?.name || "—")}</div>
-            <div class="slot-class">${escapeHtml(b.class || DEFAULT_CLASS)}</div>
+            <div class="slot-class">${escapeHtml(b.class || "lorry")}</div>
           </div>
         `).join("")
       : `<p style="color:var(--color-muted);font-size:13px;margin:0">No bookings on this day.</p>`;
+
+    // ---- Status banner ----
+    let statusBanner;
+    if (isClosed) {
+      statusBanner = `
+        <div style="padding:10px 12px;background:#fff5f5;border:1px solid #fecaca;border-radius:8px;font-size:13px;color:#b91c1c;">
+          🚫 This date is closed${context.closedReason[dateISO] ? ` — ${escapeHtml(context.closedReason[dateISO])}` : ""}.
+        </div>`;
+    } else if (isPast) {
+      statusBanner = `
+        <div style="padding:10px 12px;background:#f9fafb;border:1px solid #e5e7eb;border-radius:8px;font-size:13px;color:#6b7280;">
+          🕓 This date is in the past. Bookings are read-only.
+        </div>`;
+    } else {
+      statusBanner = `
+        <div style="padding:10px 12px;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:8px;font-size:13px;color:#166534;">
+          ✅ Open for bookings.
+        </div>`;
+    }
+
+    // ---- Footer buttons ----
+    // Past dates: no Close/Reopen toggle (meaningless history), no New Booking.
+    // Open (future) dates: both buttons.
+    // Closed future dates: Reopen + disabled New Booking.
+    let footerHtml;
+    if (isPast) {
+      footerHtml = `
+        <button class="btn btn-ghost" data-close>Close</button>
+      `;
+    } else {
+      footerHtml = `
+        <button class="btn btn-ghost" data-toggle-close>${isClosed ? "Reopen Date" : "Close Date"}</button>
+        <button class="btn btn-primary" data-new ${isClosed ? "disabled" : ""}>+ New Booking</button>
+      `;
+    }
 
     open(`
       <div class="modal-header">
@@ -428,49 +471,50 @@
       </div>
       <div class="modal-body">
         <div style="margin-bottom:16px;">
-          ${isClosed
-            ? `<div style="padding:10px 12px;background:#fff5f5;border:1px solid #fecaca;border-radius:8px;font-size:13px;color:#b91c1c;">
-                 🚫 This date is closed${context.closedReason[dateISO] ? ` — ${escapeHtml(context.closedReason[dateISO])}` : ""}.
-               </div>`
-            : `<div style="padding:10px 12px;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:8px;font-size:13px;color:#166534;">
-                 ✅ Open for bookings.
-               </div>`}
+          ${statusBanner}
         </div>
         <h4 style="font-size:13px;margin:0 0 8px;color:var(--color-muted);text-transform:uppercase;letter-spacing:0.04em;">Bookings</h4>
         <div class="day-card-bookings">${listHtml}</div>
       </div>
       <div class="modal-footer">
-        <button class="btn btn-ghost" data-toggle-close>${isClosed ? "Reopen Date" : "Close Date"}</button>
-        <button class="btn btn-primary" data-new ${isClosed ? "disabled" : ""}>+ New Booking</button>
+        ${footerHtml}
       </div>
     `);
 
     container.querySelectorAll("[data-close]").forEach(b => b.onclick = () => close());
 
-    container.querySelector("[data-toggle-close]").onclick = async () => {
-      try {
-        if (isClosed) {
-          await window.Data.reopenDate(dateISO);
-        } else {
-          const reason = prompt("Reason (optional):") || "";
-          await window.Data.closeDate(dateISO, reason);
+    // Close/Reopen toggle only exists for non-past dates
+    const toggleBtn = container.querySelector("[data-toggle-close]");
+    if (toggleBtn) {
+      toggleBtn.onclick = async () => {
+        try {
+          if (isClosed) {
+            await window.Data.reopenDate(dateISO);
+          } else {
+            const reason = prompt("Reason (optional):") || "";
+            await window.Data.closeDate(dateISO, reason);
+          }
+          close();
+          onChanged?.();
+        } catch (err) {
+          alert("Failed: " + err.message);
         }
-        close();
-        onChanged?.();
-      } catch (err) {
-        alert("Failed: " + err.message);
-      }
-    };
+      };
+    }
 
-    container.querySelector("[data-new]")?.addEventListener("click", () => {
-      close();
-      openBookingModal({
-        mode: "create",
-        initial: { specific_date: dateISO },
-        context,
-        onSaved: onChanged,
+    // "+ New Booking" only exists for non-past, non-closed dates
+    const newBtn = container.querySelector("[data-new]");
+    if (newBtn && !newBtn.disabled) {
+      newBtn.addEventListener("click", () => {
+        close();
+        openBookingModal({
+          mode: "create",
+          initial: { specific_date: dateISO },
+          context,
+          onSaved: onChanged,
+        });
       });
-    });
+    }
   }
 
   // ---------- Helpers ----------
