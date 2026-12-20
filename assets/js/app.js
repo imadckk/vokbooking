@@ -88,16 +88,39 @@
         }
       } else {
         dayBookings.forEach(b => {
-          const slot = document.createElement("div");
-          slot.className = "booking-slot filled" + (b.booking_type === "recurring" ? " recurring" : "");
-          slot.innerHTML = `
-            <div class="slot-time">${window.Data.timeStr(b.start_time)} – ${window.Data.timeStr(b.end_time)}</div>
-            <div class="slot-sub">${escapeHtml(b.tutors?.name || "—")} → ${escapeHtml(b.students?.name || "—")}</div>
-            <div class="slot-class">${escapeHtml(b.class || "lorry")}</div>
-          `;
-          slot.addEventListener("click", () => openEditBooking(b));
-          slotContainer.appendChild(slot);
-        });
+           const slot = document.createElement("div");
+           slot.className = "booking-slot filled" + (b.booking_type === "recurring" ? " recurring" : "");
+         
+           const tutorPhone = state.tutors.find(t => t.id === b.tutor_id)?.phone;
+           const studentPhone = state.students.find(s => s.id === b.student_id)?.phone;
+         
+           // Build small WA links (stop propagation so clicking the icon doesn't open the edit modal)
+           const waBtn = (phone, recipient) => {
+             if (!phone) return "";
+             const msg = window.Data.bookingMessage({
+               recipient,
+               otherParty: {
+                 tutorName: b.tutors?.name || "Tutor",
+                 studentName: b.students?.name || "Student",
+               },
+               booking: b,
+             });
+             const href = window.Data.waLink(phone, msg);
+             return href
+               ? `<a class="wa-mini" href="${href}" target="_blank" rel="noopener"
+                      onclick="event.stopPropagation()" title="WhatsApp ${recipient}">💬 ${recipient === "tutor" ? "T" : "S"}</a>`
+               : "";
+           };
+         
+           slot.innerHTML = `
+             <div class="slot-time">${window.Data.timeStr(b.start_time)} – ${window.Data.timeStr(b.end_time)}</div>
+             <div class="slot-sub">${escapeHtml(b.tutors?.name || "—")} → ${escapeHtml(b.students?.name || "—")}</div>
+             <div class="slot-class">${escapeHtml(b.class || "lorry")}</div>
+             <div class="slot-wa">${waBtn(tutorPhone, "tutor")}${waBtn(studentPhone, "student")}</div>
+           `;
+           slot.addEventListener("click", () => openEditBooking(b));
+           slotContainer.appendChild(slot);
+         });
 
         // Only show "add another" when not past
         if (!isPast) {
