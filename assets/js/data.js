@@ -25,22 +25,90 @@
     return (t || "").slice(0, 5);
   }
 
+   // ---------- WhatsApp link helper ----------
+   /**
+    * Normalise a phone number to international digits-only format.
+    * Malaysia assumed for local numbers starting with 0.
+    * Returns null if the number is unusable.
+    */
+   function waNumber(raw) {
+     if (!raw) return null;
+     // strip everything except digits
+     let digits = String(raw).replace(/\D/g, "");
+     if (!digits) return null;
+   
+     // 0123456789 → 60123456789 (MY)
+     if (digits.startsWith("0")) digits = "60" + digits.slice(1);
+     // 60 already fine
+     // 1234 (too short) → reject
+     if (digits.length < 8) return null;
+     return digits;
+   }
+   
+   /**
+    * Build a wa.me link with an optional prefilled message.
+    * Returns null if the number can't be normalised.
+    */
+   function waLink(rawPhone, message = "") {
+     const num = waNumber(rawPhone);
+     if (!num) return null;
+     const text = message ? `?text=${encodeURIComponent(message)}` : "";
+     return `https://wa.me/${num}${text}`;
+   }
+   
+   /**
+    * Compose the booking confirmation message sent to a student or tutor.
+    */
+   function bookingMessage({ recipient, otherParty, booking }) {
+     const dateStr = booking.specific_date
+       ? formatDateHuman(booking.specific_date)
+       : `${DAY_NAMES[booking.day_of_week - 1]} (weekly)`;
+     const timeStrShort = `${timeStr(booking.start_time)}–${timeStr(booking.end_time)}`;
+     const cls = (booking.class || "lorry");
+     const clsLabel = cls.charAt(0).toUpperCase() + cls.slice(1);
+   
+     if (recipient === "student") {
+       return `Hello ${otherParty.studentName}, your booking is confirmed:\n\n` +
+         `📅 ${dateStr}\n` +
+         `⏰ ${timeStrShort}\n` +
+         `🚚 ${clsLabel}\n` +
+         `👨‍🏫 Tutor: ${otherParty.tutorName}\n\n` +
+         `See you there!`;
+     }
+     // tutor
+     return `Hello ${otherParty.tutorName}, a booking has been assigned to you:\n\n` +
+       `📅 ${dateStr}\n` +
+       `⏰ ${timeStrShort}\n` +
+       `🚚 ${clsLabel}\n` +
+       `🎓 Student: ${otherParty.studentName}\n\n` +
+       `Thank you!`;
+   }
+   
+   const DAY_NAMES = ["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"];
+   
+   function formatDateHuman(iso) {
+     const d = new Date(`${iso}T00:00:00`);
+     return d.toLocaleDateString("en-GB", {
+       weekday: "long", day: "numeric", month: "long", year: "numeric"
+     });
+   }
+
   // ---------- Reads ----------
   async function fetchTutors({ activeOnly = true } = {}) {
-    let q = sb().from("tutors").select("id, name, ic, is_active").order("name");
-    if (activeOnly) q = q.eq("is_active", true);
-    const { data, error } = await q;
-    if (error) throw error;
-    return data || [];
-  }
+     let q = sb().from("tutors").select("id, name, ic, phone, is_active").order("name");
+     if (activeOnly) q = q.eq("is_active", true);
+     const { data, error } = await q;
+     if (error) throw error;
+     return data || [];
+   }
 
   async function fetchStudents({ activeOnly = true } = {}) {
-    let q = sb().from("students").select("id, name, ic, is_active").order("name");
-    if (activeOnly) q = q.eq("is_active", true);
-    const { data, error } = await q;
-    if (error) throw error;
-    return data || [];
-  }
+     let q = sb().from("students").select("id, name, ic, phone, is_active").order("name");
+     if (activeOnly) q = q.eq("is_active", true);
+     const { data, error } = await q;
+     if (error) throw error;
+     return data || [];
+   }
 
   async function fetchClosedDates() {
     const { data, error } = await sb().from("closed_dates").select("closed_date, reason");
@@ -176,6 +244,8 @@
     TIME_SLOTS,
     // helpers exported for app.js
     toISO, addDays, timeStr, isoDow,
+    // WhatsApp helpers
+    waNumber, waLink, bookingMessage,
     // reads
     fetchTutors, fetchStudents, fetchClosedDates, fetchBookingsForWeek,
     // validation
