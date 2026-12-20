@@ -67,6 +67,8 @@
           <div class="entity-main">
             <div class="entity-name">${escapeHtml(t.name)}</div>
             <div class="entity-meta">
+              ${t.phone ? `📞 ${escapeHtml(t.phone)} · ` : ""}
+              ${t.ic ? `ID: ${escapeHtml(t.ic)} · ` : ""}
               <span class="pill ${t.is_active ? "pill-active" : "pill-inactive"}">
                 ${t.is_active ? "Active" : "Inactive"}
               </span>
@@ -97,56 +99,60 @@
     }
   }
 
-  function openTutorForm(tutor = null) {
-    const isEdit = !!tutor;
+ function openTutorForm(tutor = null) {
+  const isEdit = !!tutor;
 
-    // Use the modal engine directly by injecting into #modal-overlay
-    const overlay = document.getElementById("modal-overlay");
-    const container = document.getElementById("modal-container");
-    container.innerHTML = `
-      <div class="modal-header">
-        <h3 class="modal-title">${isEdit ? "Edit Tutor" : "Add Tutor"}</h3>
-        <button class="modal-close" data-close>✕</button>
+  const overlay = document.getElementById("modal-overlay");
+  const container = document.getElementById("modal-container");
+  container.innerHTML = `
+    <div class="modal-header">
+      <h3 class="modal-title">${isEdit ? "Edit Tutor" : "Add Tutor"}</h3>
+      <button class="modal-close" data-close>✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label>Name *</label>
+        <input type="text" id="tutor-name" value="${escapeAttr(tutor?.name || "")}" placeholder="Full name" />
       </div>
-      <div class="modal-body">
-        <div class="form-group">
-          <label>Name *</label>
-          <input type="text" id="tutor-name" value="${escapeAttr(tutor?.name || "")}" placeholder="Full name" />
-        </div>
-        <div class="form-group">
-          <label>IC / ID Number</label>
-          <input type="text" id="tutor-ic" value="${escapeAttr(tutor?.ic || "")}" placeholder="Optional" />
-        </div>
-        <p class="field-error" id="tutor-error" hidden></p>
+      <div class="form-group">
+        <label>Phone (WhatsApp)</label>
+        <input type="text" id="tutor-phone" value="${escapeAttr(tutor?.phone || "")}" placeholder="e.g. 0123456789" inputmode="tel" />
       </div>
-      <div class="modal-footer">
-        <button class="btn btn-ghost" data-close>Cancel</button>
-        <button class="btn btn-primary" data-save>${isEdit ? "Save" : "Add"}</button>
+      <div class="form-group">
+        <label>IC / ID Number</label>
+        <input type="text" id="tutor-ic" value="${escapeAttr(tutor?.ic || "")}" placeholder="Optional" />
       </div>
-    `;
-    overlay.classList.remove("is-hidden");
-    document.body.style.overflow = "hidden";
-    container.querySelectorAll("[data-close]").forEach(b => b.onclick = () => closeModal());
-    container.querySelector("[data-save]").onclick = async () => {
-      const name = container.querySelector("#tutor-name").value.trim();
-      const ic = container.querySelector("#tutor-ic").value.trim();
-      if (!name) return showFormError("tutor-error", "Name is required.");
-      try {
-        if (isEdit) {
-          const { error } = await window.sb.from("tutors").update({ name, ic }).eq("id", tutor.id);
-          if (error) throw error;
-        } else {
-          const { error } = await window.sb.from("tutors").insert({ name, ic, is_active: true });
-          if (error) throw error;
-        }
-        closeModal();
-        refreshTutors();
-        if (window.App?.refresh) window.App.refresh();
-      } catch (e) {
-        showFormError("tutor-error", e.message);
+      <p class="field-error" id="tutor-error" hidden></p>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" data-close>Cancel</button>
+      <button class="btn btn-primary" data-save>${isEdit ? "Save" : "Add"}</button>
+    </div>
+  `;
+  overlay.classList.remove("is-hidden");
+  document.body.style.overflow = "hidden";
+  container.querySelectorAll("[data-close]").forEach(b => b.onclick = () => closeModal());
+  container.querySelector("[data-save]").onclick = async () => {
+    const name = container.querySelector("#tutor-name").value.trim();
+    const phone = container.querySelector("#tutor-phone").value.trim();
+    const ic = container.querySelector("#tutor-ic").value.trim();
+    if (!name) return showFormError("tutor-error", "Name is required.");
+    try {
+      if (isEdit) {
+        const { error } = await window.sb.from("tutors").update({ name, phone, ic }).eq("id", tutor.id);
+        if (error) throw error;
+      } else {
+        const { error } = await window.sb.from("tutors").insert({ name, phone, ic, is_active: true });
+        if (error) throw error;
       }
-    };
-  }
+      closeModal();
+      refreshTutors();
+      if (window.App?.refresh) window.App.refresh();
+    } catch (e) {
+      showFormError("tutor-error", e.message);
+    }
+  };
+}
 
   async function toggleTutorActive(tutor) {
     try {
