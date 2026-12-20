@@ -423,12 +423,20 @@ function promptAddRecord({ kind, name, viewKey }) {
           if (error) throw error;
           close();
           toast("Booking updated");
+          onSaved?.();
         } else {
-          await window.Data.createBooking(payload);
+          const created = await window.Data.createBooking(payload);
+          // Close the form, refresh the schedule, then show the WA panel
           close();
-          toast("Booking created");
+          onSaved?.();
+          showWhatsAppPanel({
+            booking: created,
+            tutor: context.tutors.find(t => t.id === tutorId) ||
+                   { id: tutorId, name: "Tutor", phone: null },
+            student: context.students.find(s => s.id === studentId) ||
+                     { id: studentId, name: "Student", phone: null },
+          });
         }
-        onSaved?.();
       } catch (err) {
         showError(err.message || "Failed to save booking.");
       }
@@ -441,6 +449,65 @@ function promptAddRecord({ kind, name, viewKey }) {
     }
   }
 
+   // ---------- WhatsApp notification panel (after create) ----------
+  function showWhatsAppPanel({ booking, tutor, student }) {
+    const D = window.Data;
+
+    const tutorMsg = D.bookingMessage({
+      recipient: "tutor",
+      otherParty: { studentName: student.name, tutorName: tutor.name },
+      booking,
+    });
+    const studentMsg = D.bookingMessage({
+      recipient: "student",
+      otherParty: { studentName: student.name, tutorName: tutor.name },
+      booking,
+    });
+
+    const tutorLink   = D.waLink(tutor.phone, tutorMsg);
+    const studentLink = D.waLink(student.phone, studentMsg);
+
+    const tutorBtn = tutorLink
+      ? `<a class="btn btn-primary" href="${tutorLink}" target="_blank" rel="noopener">💬 WhatsApp Tutor</a>`
+      : `<button class="btn btn-ghost" disabled title="Add a phone number to this tutor">💬 Tutor: no phone</button>`;
+
+    const studentBtn = studentLink
+      ? `<a class="btn btn-primary" href="${studentLink}" target="_blank" rel="noopener">💬 WhatsApp Student</a>`
+      : `<button class="btn btn-ghost" disabled title="Add a phone number to this student">💬 Student: no phone</button>`;
+
+    const dateStr = booking.specific_date
+      ? D.bookingMessage
+        ? formatDateHuman(booking.specific_date)
+        : booking.specific_date
+      : `${["Mon","Tue","Wed","Thu","Fri","Sat","Sun"][booking.day_of_week - 1]} (weekly)`;
+
+    open(`
+      <div class="modal-header">
+        <h3 class="modal-title">✅ Booking created</h3>
+        <button class="modal-close" data-close>✕</button>
+      </div>
+      <div class="modal-body">
+        <p style="margin:0 0 4px;font-size:13px;color:var(--color-muted)">${dateStr} · ${D.timeStr(booking.start_time)}–${D.timeStr(booking.end_time)}</p>
+        <p style="margin:0 0 16px;font-size:14px;font-weight:600">${escapeHtml(tutor.name)} → ${escapeHtml(student.name)}</p>
+        <p style="margin:0 0 12px;font-size:13px;color:var(--color-muted)">
+          Send a WhatsApp confirmation to either party:
+        </p>
+        <div style="display:flex;flex-direction:column;gap:8px">
+          ${tutorBtn}
+          ${studentBtn}
+        </div>
+        <p style="margin:16px 0 0;font-size:12px;color:var(--color-muted)">
+          Opens WhatsApp with a pre-filled message. Add phone numbers in
+          <strong>Tutors</strong> / <strong>Students</strong> if a button is disabled.
+        </p>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" data-close>Done</button>
+      </div>
+    `);
+
+    container.querySelectorAll("[data-close]").forEach(b => b.onclick = () => close());
+  }
   // ---------- Day modal (click a calendar date) ----------
   /**
    * Shows: closure status + all bookings on that date (single + recurring on that dow)
