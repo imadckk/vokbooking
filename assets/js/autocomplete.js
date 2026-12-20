@@ -149,6 +149,7 @@
         }
       },
       getValue() { return hidden.value; },
+      getInputValue() { return (input.value || "").trim(); },
       getSelected() { return selectedItem; },
       setValue(id, label) {
         const it = currentItems.find(i => i.id === id);
