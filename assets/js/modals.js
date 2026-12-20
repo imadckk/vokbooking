@@ -42,6 +42,33 @@
      }, 2600);
    }
 
+   // Prompt the user to add a missing record, then jump to the right page
+function promptAddRecord({ kind, name, viewKey }) {
+  const label = kind === "student" ? "Student" : "Tutor";
+  return confirm({
+    title: `No such ${kind} in database`,
+    message: `"${escapeHtml(name)}" was not found in the ${label.toLowerCase()} records. Would you like to add it first?`,
+    confirmText: `Go to ${label}s`,
+  }).then((ok) => {
+    if (ok) {
+      close();
+      window.Pages?.show?.(viewKey);
+      requestAnimationFrame(() => {
+        (kind === "student"
+          ? window.Pages.openAddStudentForm
+          : window.Pages.openAddTutorForm)?.();
+      });
+      // Pages.show() only toggles the view; open the add form once it renders.
+      setTimeout(() => {
+        document.getElementById(
+          kind === "student" ? "add-student-btn" : "add-tutor-btn"
+        )?.click();
+      }, 120);
+    }
+    return ok;
+  });
+}
+
   // Close on backdrop click
   overlay.addEventListener("click", (e) => {
     if (e.target === overlay) close();
@@ -199,6 +226,11 @@
       placeholder: "Search student…",
     });
 
+     function getUnmatchedInput(ac) {
+        const typed = ac.getInputValue();
+        return typed && !ac.getValue() ? typed : null;
+      }
+
     // ---- Slot availability ----
     function refreshSlotAvailability() {
       const tutorId = tutorAC.getValue();
@@ -315,6 +347,18 @@
     $("[data-save]").onclick = async () => {
       const tutorId = tutorAC.getValue();
       const studentId = studentAC.getValue();
+       // ---- Unknown-record checks (student first, per requirement) ----
+        const unknownStudent = getUnmatchedInput(studentAC);
+        if (unknownStudent) {
+          await promptAddRecord({ kind: "student", name: unknownStudent, viewKey: "students" });
+          return;
+        }
+      
+        const unknownTutor = getUnmatchedInput(tutorAC);
+        if (unknownTutor) {
+          await promptAddRecord({ kind: "tutor", name: unknownTutor, viewKey: "tutors" });
+          return;
+        }
       const type = container.querySelector('input[name="bm-type"]:checked').value;
       const dateVal = $("#bm-date").value;
       const dowVal = parseInt($("#bm-dow").value, 10);
