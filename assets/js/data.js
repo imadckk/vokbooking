@@ -112,6 +112,52 @@
      return data || [];
    }
 
+ // ---------- Paginated / searchable student list ----------
+/**
+ * Fetch a page of students.
+ *   search  — substring match on name (case-insensitive)
+ *   page    — 0-based page index
+ *   pageSize— rows per page (default 25)
+ * Returns { rows, total, page, pageSize, hasMore }.
+ */
+async function fetchStudentsPage({ search = "", page = 0, pageSize = 25, activeOnly = false } = {}) {
+  const from = page * pageSize;
+  const to = from + pageSize - 1;
+
+  let q = sb()
+    .from("students")
+    .select("id, name, ic, phone, is_active", { count: "exact" })
+    .order("name")
+    .range(from, to);
+
+  if (activeOnly) q = q.eq("is_active", true);
+  if (search.trim()) q = q.ilike("name", `%${search.trim()}%`);
+
+  const { data, error, count } = await q;
+  if (error) throw error;
+  return {
+    rows: data || [],
+    total: count ?? 0,
+    page,
+    pageSize,
+    hasMore: (count ?? 0) > to + 1,
+  };
+}
+
+/**
+ * Fetch lesson counts for a set of student ids in ONE query.
+ * Returns a plain object: { [studentId]: count }.
+ */
+async function fetchLessonCounts(studentIds) {
+  if (!studentIds.length) return {};
+  const { data, error } = await sb()
+    .from("student_lesson_counts")
+    .select("student_id, lesson_count")
+    .in("student_id", studentIds);
+  if (error) throw error;
+  return Object.fromEntries((data || []).map(r => [r.student_id, r.lesson_count]));
+}
+
   async function fetchClosedDates() {
     const { data, error } = await sb().from("closed_dates").select("closed_date, reason");
     if (error) throw error;
@@ -306,7 +352,9 @@ function summarizeHistory(rows) {
     // WhatsApp helpers
     waNumber, waLink, bookingMessage,
     // reads
-    fetchTutors, fetchStudents, fetchClosedDates, fetchBookingsForWeek,
+    fetchTutors, fetchStudents, 
+    fetchStudentsPage, fetchLessonCounts,
+    fetchClosedDates, fetchBookingsForWeek,
     fetchStudentHistory, summarizeHistory,
     // validation
     checkOverlap,
