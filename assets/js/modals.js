@@ -174,7 +174,7 @@ function promptAddRecord({ kind, name, viewKey }) {
       <div class="form-group">
           <label>Remark <span style="font-weight:400;color:var(--color-muted)">(optional)</span></label>
           <textarea id="bm-remark" rows="2" maxlength="500"
-            placeholder="e.g. pickup at Block A, bring helmet…">${escapeHtml(booking?.remark || "")}</textarea>
+            placeholder="e.g.…">${escapeHtml(booking?.remark || "")}</textarea>
         </div>
 
         <div class="form-row">
