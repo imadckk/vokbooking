@@ -60,29 +60,31 @@
     * Compose the booking confirmation message sent to a student or tutor.
     */
    function bookingMessage({ recipient, otherParty, booking }) {
-     const dateStr = booking.specific_date
-       ? formatDateHuman(booking.specific_date)
-       : `${DAY_NAMES[booking.day_of_week - 1]} (weekly)`;
-     const timeStrShort = `${timeStr(booking.start_time)}–${timeStr(booking.end_time)}`;
-     const cls = (booking.class || "lorry");
-     const clsLabel = cls.charAt(0).toUpperCase() + cls.slice(1);
-   
-     if (recipient === "student") {
-       return `Hello ${otherParty.studentName}, your booking is confirmed:\n\n` +
-         `📅 ${dateStr}\n` +
-         `⏰ ${timeStrShort}\n` +
-         `🚚 ${clsLabel}\n` +
-         `👨‍🏫 Tutor: ${otherParty.tutorName}\n\n` +
-         `See you there!`;
-     }
-     // tutor
-     return `Hello ${otherParty.tutorName}, a booking has been assigned to you:\n\n` +
-       `📅 ${dateStr}\n` +
-       `⏰ ${timeStrShort}\n` +
-       `🚚 ${clsLabel}\n` +
-       `🎓 Student: ${otherParty.studentName}\n\n` +
-       `Thank you!`;
-   }
+        const dateStr = booking.specific_date
+          ? formatDateHuman(booking.specific_date)
+          : `${DAY_NAMES[booking.day_of_week - 1]} (weekly)`;
+        const timeStrShort = `${timeStr(booking.start_time)}–${timeStr(booking.end_time)}`;
+        const cls = (booking.class || "lorry");
+        const clsLabel = cls.charAt(0).toUpperCase() + cls.slice(1);
+        const remarkLine = booking.remark ? `\n📝 ${booking.remark}` : "";
+      
+        if (recipient === "student") {
+          return `Hello ${otherParty.studentName}, your booking is confirmed:\n\n` +
+            `📅 ${dateStr}\n` +
+            `⏰ ${timeStrShort}\n` +
+            `🚚 ${clsLabel}\n` +
+            `👨‍🏫 Tutor: ${otherParty.tutorName}` +
+            remarkLine +
+            `\n\nSee you there!`;
+        }
+        return `Hello ${otherParty.tutorName}, a booking has been assigned to you:\n\n` +
+          `📅 ${dateStr}\n` +
+          `⏰ ${timeStrShort}\n` +
+          `🚚 ${clsLabel}\n` +
+          `🎓 Student: ${otherParty.studentName}` +
+          remarkLine +
+          `\n\nThank you!`;
+      }
    
    const DAY_NAMES = ["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"];
    
