@@ -2,20 +2,42 @@
    Base resets & variables
    ============================================================ */
 :root {
-  --color-bg: #f6f7f9;
-  --color-surface: #ffffff;
-  --color-border: #e4e7ec;
-  --color-text: #101828;
-  --color-muted: #667085;
-  --color-primary: #4f46e5;
-  --color-primary-hover: #4338ca;
-  --color-danger: #dc2626;
+  /* ---- 60% : Canvas / Base ---- */
+  --color-bg:            #18181c;   /* app canvas */
+  --color-surface:       #1f1f24;   /* cards, sidebar, topbar, modals */
+  --color-surface-2:     #26262c;   /* inputs, hover rows, inset panels */
+  --color-surface-3:     #2e2e35;   /* subtle raised elements */
+
+  /* ---- 30% : Structure ---- */
+  --color-border:        #2c2c33;   /* hairline dividers */
+  --color-border-strong: #3a3a43;   /* inputs, focusable outlines */
+  --color-text:          #e6e6ea;   /* primary text */
+  --color-muted:         #9aa0aa;   /* secondary text, meta */
+  --color-structure:     #09dce1;   /* accent for icons, links-in-structure, calendar */
+  --color-structure-dim: rgba(9, 220, 225, 0.16);
+  --color-structure-soft:rgba(9, 220, 225, 0.08);
+
+  /* ---- 10% : Action ---- */
+  --color-primary:       #8a3ffc;
+  --color-primary-hover: #7a2ff0;
+  --color-primary-soft:  rgba(138, 63, 252, 0.16);
+  --color-primary-ring:  rgba(138, 63, 252, 0.30);
+
+  /* ---- Status (kept, slightly desaturated for dark) ---- */
+  --color-danger:        #f05454;
+  --color-danger-hover:  #d33b3b;
+  --color-success:       #2ecc8f;
+  --color-warn:          #e0a83c;
+
+  /* ---- Shape & depth ---- */
   --radius: 10px;
-  --shadow-sm: 0 1px 2px rgba(16, 24, 40, 0.05);
-  --shadow-md: 0 4px 12px rgba(16, 24, 40, 0.08);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.5);
   --sidebar-width: 220px;
   --topbar-height: 64px;
+
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color-scheme: dark;   /* native form controls follow dark UI */
 }
 
 * { box-sizing: border-box; }
@@ -48,13 +70,16 @@ body {
 .btn-ghost {
   background: transparent;
   color: var(--color-text);
-  border-color: var(--color-border);
+  border-color: var(--color-border-strong);
 }
 .btn-ghost:hover { background: #f2f4f7; }
 .btn-icon {
   padding: 6px 10px;
   font-size: 18px;
   line-height: 1;
+  background: var(--color-surface-2);
+  border-color: var(--color-structure);
+  color: var(--color-structure);
 }
 .btn-block { width: 100%; }
 
@@ -103,16 +128,16 @@ body {
 .form-group input {
   font-size: 16px; /* prevents iOS auto-zoom */
   padding: 10px 12px;
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-border-strong);
   border-radius: var(--radius);
   outline: none;
   font-family: inherit;
-  background: #fff;
+  background: var(--color-surface-2);
   color: var(--color-text);
 }
 .form-group input:focus {
   border-color: var(--color-primary);
-  box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.15);
+  box-shadow: 0 0 0 3px var(--color-primary-ring);
 }
 
 .login-error {
@@ -163,10 +188,11 @@ body {
   font-size: 14px;
   font-weight: 500;
 }
-.nav-item:hover { background: #f2f4f7; color: var(--color-text); }
+.nav-item:hover { background: var(--color-surface-2); color: var(--color-structure); }
 .nav-item.active {
-  background: #eef2ff;
+  background: var(--color-primary-soft);
   color: var(--color-primary);
+  box-shadow: inset 3px 0 0 var(--color-structure);
   font-weight: 600;
 }
 .logout-btn {
@@ -210,7 +236,7 @@ body {
   display: flex;
   align-items: center;
   gap: 4px;
-  background: var(--color-bg);
+  background: var(--color-surface-2);
   border-radius: var(--radius);
   padding: 2px;
 }
@@ -224,11 +250,12 @@ body {
 .filter-select {
   font-size: 14px;
   padding: 8px 12px;
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-border-strong);
   border-radius: var(--radius);
-  background: var(--color-surface);
+  background: var(--color-surface-2);
   font-family: inherit;
   cursor: pointer;
+  color: var(--color-text);
 }
 
 /* Content wrapper — layout is driven by the active view */
@@ -314,9 +341,9 @@ body {
     width: 52px;
     height: 52px;
     border-radius: 50%;
-    border: 1px solid var(--color-border);
-    background: var(--color-surface);
-    box-shadow: 0 4px 16px rgba(16, 24, 40, 0.18);
+    border: 1px solid var(--color-border-strong);
+    background: var(--color-surface-2);
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
     cursor: pointer;
     z-index: 900;
     padding: 0;
@@ -327,7 +354,7 @@ body {
     display: block;
     width: 20px;
     height: 2px;
-    background: var(--color-text);
+    background: var(--color-structure);
     border-radius: 2px;
     transition: transform 0.2s, opacity 0.2s;
   }
@@ -359,7 +386,7 @@ body {
     width: min(300px, 85vw);
     background: var(--color-surface);
     border-left: 1px solid var(--color-border);
-    box-shadow: -4px 0 24px rgba(16, 24, 40, 0.15);
+    box-shadow: -4px 0 24px rgba(0, 0, 0, 0.6);
     transform: translateX(100%);
     transition: transform 0.25s ease;
     z-index: 960;
@@ -474,7 +501,7 @@ body {
   padding: 10px 12px;
   border: 1px solid var(--color-border);
   border-radius: var(--radius);
-  background: #f2f4f7;
+  background: var(--color-surface-2);
   color: var(--color-muted);
   font-size: 15px;
   font-weight: 600;
@@ -630,7 +657,7 @@ body {
   display: flex;
   justify-content: flex-end;
   gap: 8px;
-  background: #fafbfc;
+  background: var(--color-surface-2);
 }
 .modal-footer .btn { padding: 8px 14px; font-size: 13px; }
 
@@ -642,11 +669,12 @@ body {
 .modal-body input[type="time"] {
   font-size: 16px;
   padding: 9px 11px;
-  border: 1px solid var(--color-border);
+  color: var(--color-text);
+  border: 1px solid var(--color-border-strong);
   border-radius: var(--radius);
   width: 100%;
   font-family: inherit;
-  background: #fff;
+  background: var(--color-surface-2);
 }
 .modal-body .form-row {
   display: grid;
@@ -675,7 +703,7 @@ body {
   background: var(--color-danger);
   color: #fff;
 }
-.btn-danger:hover { background: #b91c1c; }
+.btn-danger:hover { background: var(--color-danger-hover); }
 
 /* Mobile: full-screen slide-up sheet */
 @media (max-width: 640px) {
@@ -696,30 +724,31 @@ body {
    ============================================================ */
 
 .booking-slot {
-  border: 1px dashed var(--color-border);
+  border: 1px dashed var(--color-border-strong);
   border-radius: 8px;
   padding: 10px 12px;
   font-size: 13px;
   cursor: pointer;
+  color: var(--color-text);
   transition: background 0.15s, border-color 0.15s;
-  background: #fff;
+  background: var(--color-surface-2);
 }
-.booking-slot:hover { background: #f5f7ff; border-color: var(--color-primary); }
+.booking-slot:hover { background: var(--color-structure-soft); border-color: var(--color-structure); }
 .booking-slot.empty { color: var(--color-muted); }
 .booking-slot.filled {
   border-style: solid;
   border-left: 3px solid var(--color-primary);
 }
 .booking-slot.closed {
-  background: #f2f4f7;
-  border-color: #e4e7ec;
-  color: #98a2b3;
+  background: var(--color-surface);
+  border-color: var(--color-border);
+  color: var(--color-muted);
   cursor: not-allowed;
 }
 .booking-slot.cancelled {
   text-decoration: line-through;
-  opacity: 0.6;
-  background: #fff5f5;
+  opacity: 0.7;
+  background: rgba(240, 84, 84, 0.08);
   border-left-color: var(--color-danger);
 }
 .booking-slot .slot-time { font-weight: 700; font-size: 12px; color: var(--color-muted); }
@@ -728,8 +757,8 @@ body {
 .booking-slot.recurring::after {
   content: "↻ weekly";
   font-size: 10px;
-  color: var(--color-primary);
-  background: #eef2ff;
+  color: var(--color-structure);
+  background: var(--color-structure-dim);
   padding: 1px 6px;
   border-radius: 999px;
   margin-left: 6px;
@@ -802,8 +831,8 @@ body {
   gap: 12px;
 }
 .entity-row.inactive {
-  opacity: 0.55;
-  background: #fafbfc;
+  opacity: 0.6;
+  background: var(--color-surface-2);
 }
 
 .entity-main {
@@ -849,9 +878,9 @@ body {
   font-weight: 600;
   letter-spacing: 0.02em;
 }
-.pill-active { background: #ecfdf5; color: #047857; }
-.pill-inactive { background: #f3f4f6; color: #6b7280; }
-.pill-closed { background: #fef2f2; color: #b91c1c; }
+.pill-active   { background: rgba(46, 204, 143, 0.16); color: var(--color-success); }
+.pill-inactive { background: var(--color-surface-3);    color: var(--color-muted); }
+.pill-closed   { background: rgba(240, 84, 84, 0.16);   color: var(--color-danger); }
 
 .empty-state {
   padding: 32px;
@@ -859,7 +888,7 @@ body {
   color: var(--color-muted);
   font-size: 14px;
   background: var(--color-surface);
-  border: 1px dashed var(--color-border);
+  border: 1px dashed var(--color-border-strong);
   border-radius: var(--radius);
 }
 
@@ -894,15 +923,16 @@ body {
   width: 100%;
   font-size: 16px;
   padding: 9px 11px;
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-border-strong);
   border-radius: var(--radius);
-  background: #fff;
+  background: var(--color-surface-2);
   font-family: inherit;
+  color: var(--color-text);
 }
 .ac-wrap input[type="text"]:focus {
   outline: none;
   border-color: var(--color-primary);
-  box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.15);
+  box-shadow: 0 0 0 3px var(--color-primary-ring);
 }
 
 .ac-list {
@@ -910,8 +940,8 @@ body {
   top: calc(100% + 4px);
   left: 0;
   right: 0;
-  background: #fff;
-  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-strong);
   border-radius: var(--radius);
   box-shadow: var(--shadow-md);
   max-height: 220px;
@@ -924,32 +954,32 @@ body {
   padding: 8px 12px;
   font-size: 14px;
   cursor: pointer;
-  border-bottom: 1px solid #f2f4f7;
+  border-bottom: 1px solid var(--color-border);
 }
 .ac-item:last-child { border-bottom: none; }
 .ac-item:hover,
 .ac-item.active {
-  background: #eef2ff;
-  color: var(--color-primary);
+  background: var(--color-structure-soft);
+  color: var(--color-structure);
 }
 .ac-label {
   font-weight: 600;
   color: var(--color-text);
 }
-.ac-item.active .ac-label { color: var(--color-primary); }
+.ac-item.active .ac-label { color: var(--color-structure); }
 .ac-sub {
   display: inline-block;
   font-size: 11px;
   color: var(--color-muted);
-  background: #f2f4f7;
+  background: var(--color-surface-3);
   padding: 1px 7px;
   border-radius: 999px;
   margin-top: 3px;
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 .ac-item.active .ac-sub {
-  background: #e0e7ff;
-  color: var(--color-primary);
+  background: var(--color-structure-dim);
+  color: var(--color-structure);
 }
 
 /* Hint when no results */
@@ -978,21 +1008,21 @@ body {
   flex-direction: column;
   gap: 2px;
   padding: 10px 12px;
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-border-strong);
   border-radius: var(--radius);
-  background: #fff;
+  background: var(--color-surface-2);
   cursor: pointer;
   transition: background 0.15s, border-color 0.15s, box-shadow 0.15s;
   user-select: none;
 }
 .slot-card:hover {
-  border-color: var(--color-primary);
-  background: #f5f7ff;
+  border-color: var(--color-structure);
+  background: var(--color-structure-soft);
 }
 .slot-card:has(input[type="radio"]:checked) {
   border-color: var(--color-primary);
-  background: #eef2ff;
-  box-shadow: 0 0 0 2px rgba(79, 70, 229, 0.15);
+  background: var(--color-primary-soft);
+  box-shadow: 0 0 0 2px var(--color-primary-ring);
 }
 
 /* Hide the actual radio, but keep it focusable for accessibility */
@@ -1023,9 +1053,9 @@ body {
 
 /* If a slot card is disabled (e.g. already booked — future feature) */
 .slot-card.is-disabled {
-  opacity: 0.45;
+  opacity: 0.4;
   cursor: not-allowed;
-  background: #fafbfc;
+  background: var(--color-surface);
   pointer-events: none;
 }
 .slot-grid {
@@ -1043,8 +1073,8 @@ body {
 }
 
 .closed-date-highlight {
-  background-color: #fee2e2 !important;
-  color: #b91c1c !important;
+  background-color: rgba(240, 84, 84, 0.22) !important;
+  color: var(--color-danger) !important;
   text-decoration: line-through;
   border-radius: 50%;
 }
@@ -1062,15 +1092,15 @@ body {
   justify-content: center;
   gap: 4px;
   padding: 12px 8px;
-  border: 1px solid #e5e7eb;
+  border: 1px solid var(--color-border-strong);
   border-radius: 10px;
   cursor: pointer;
-  background: #fff;
+  background: var(--color-surface-2);
   transition: border-color .15s, background .15s, box-shadow .15s;
 }
 
 .class-card:hover {
-  border-color: #9ca3af;
+  border-color: var(--color-structure);
 }
 
 .class-card input[type="radio"] {
@@ -1080,9 +1110,9 @@ body {
 }
 
 .class-card.selected {
-  border-color: #2563eb;
-  background: #eff6ff;
-  box-shadow: 0 0 0 2px rgba(37, 99, 235, .15);
+  border-color: var(--color-primary);
+  background: var(--color-primary-soft);
+  box-shadow: 0 0 0 2px var(--color-primary-ring);
 }
 
 .class-card-icon {
@@ -1093,7 +1123,7 @@ body {
 .class-card-label {
   font-size: 12px;
   font-weight: 600;
-  color: #111827;
+  color: var(--color-text);
 }
 
 .slot-class {
@@ -1109,8 +1139,8 @@ body {
   bottom: 24px;
   left: 50%;
   transform: translateX(-50%) translateY(12px);
-  background: #111827;
-  color: #fff;
+  background: var(--color-surface-3);
+  color: var(--color-text);
   padding: 10px 18px;
   border-radius: 10px;
   font-size: 13px;
@@ -1121,8 +1151,8 @@ body {
   z-index: 9999;
 }
 .app-toast.is-visible { opacity: 1; transform: translateX(-50%) translateY(0); }
-.app-toast-success { background: #166534; }
-.app-toast-error   { background: #b91c1c; }
+.app-toast-success { background: #14532d; }
+.app-toast-error   { background: #7f1d1d; }
 
 /* Vanilla Calendar Pro — normalize weekend color to match weekdays */
 #calendar-container .vcal-day.vcal-day--weekend,
@@ -1135,9 +1165,13 @@ body {
 
 /* If the lib uses CSS variables for the weekend accent, override those too */
 #calendar-container {
-  --vc-color-weekend: var(--color-text, #111827);
-  --vc-color-saturday: var(--color-text, #111827);
-  --vc-color-sunday:   var(--color-text, #111827);
+  --vc-color-bg: var(--color-surface);
+  --vc-color-text: var(--color-text);
+  --vc-color-weekend: var(--color-text);
+  --vc-color-saturday: var(--color-text);
+  --vc-color-sunday:   var(--color-text);
+  --vc-color-accent: var(--color-primary);
+  --vc-color-border: var(--color-border);
 }
 
 /* Mini WhatsApp buttons on weekly booking slots */
@@ -1154,9 +1188,22 @@ body {
   font-size: 11px;
   font-weight: 600;
   border-radius: 999px;
-  background: #dcfce7;
-  color: #166534;
+  background: var(--color-structure-dim);
+  color: var(--color-structure);
   text-decoration: none;
-  border: 1px solid #bbf7d0;
+  border: 1px solid rgba(9, 220, 225, 0.35);
 }
-.wa-mini:hover { background: #bbf7d0; }
+.wa-mini:hover { background: rgba(9, 220, 225, 0.28); }
+
+/* Focus rings everywhere — 10% action */
+:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+/* Selection */
+::selection { background: var(--color-primary-soft); color: var(--color-text); }
+
+/* Links inside markdown-ish content */
+a { color: var(--color-structure); }
+a:hover { color: var(--color-primary); }
