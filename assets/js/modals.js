@@ -171,6 +171,12 @@ function promptAddRecord({ kind, name, viewKey }) {
           </div>
         </div>
 
+      <div class="form-group">
+          <label>Remark <span style="font-weight:400;color:var(--color-muted)">(optional)</span></label>
+          <textarea id="bm-remark" rows="2" maxlength="500"
+            placeholder="e.g. pickup at Block A, bring helmet…">${escapeHtml(booking?.remark || "")}</textarea>
+        </div>
+
         <div class="form-row">
           <div class="form-group">
            <label>Time Slot</label>
@@ -371,6 +377,7 @@ function promptAddRecord({ kind, name, viewKey }) {
       const selectedClassRadio = container.querySelector('input[name="bm-class"]:checked');
       if (!selectedClassRadio) return showError("Please choose a class.");
       const classVal = selectedClassRadio.value;
+      const remarkVal = ($("#bm-remark").value || "").trim();
 
       // ---- Validation ----
       if (!tutorId || !studentId) return showError("Please choose tutor and student.");
@@ -397,7 +404,8 @@ function promptAddRecord({ kind, name, viewKey }) {
       const when = type === "single"
         ? formatDateHuman(dateVal)
         : `${days[dowVal - 1]} (weekly)`;
-      const summary = `${when} · ${start}–${end} · ${classVal.charAt(0).toUpperCase() + classVal.slice(1)}`;
+      const summary = `${when} · ${start}–${end} · ${classVal.charAt(0).toUpperCase() + classVal.slice(1)}` +
+        (remarkVal ? `<br><span style="color:var(--color-muted);font-size:12px">📝 ${escapeHtml(remarkVal)}</span>` : "");
       const ok = await confirm({
         title: isEdit ? "Save changes?" : "Create this booking?",
         message: summary,
@@ -411,6 +419,7 @@ function promptAddRecord({ kind, name, viewKey }) {
         student_id: studentId,
         booking_type: type,
         class: classVal,
+        remark: remarkVal || null,
         specific_date: type === "single" ? dateVal : null,
         day_of_week: type === "recurring" ? dowVal : null,
         start_time: start,
@@ -530,12 +539,13 @@ async function openDayModal({ dateISO, context, onChanged }) {
       return b.day_of_week === dow;
     }).sort((a, b) => (a.start_time > b.start_time ? 1 : -1));
 
-    const listHtml = dayBookings.length
+   const listHtml = dayBookings.length
       ? dayBookings.map(b => `
           <div class="booking-slot filled ${b.booking_type === "recurring" ? "recurring" : ""}">
             <div class="slot-time">${window.Data.timeStr(b.start_time)} – ${window.Data.timeStr(b.end_time)}</div>
             <div class="slot-sub">${escapeHtml(b.tutors?.name || "—")} → ${escapeHtml(b.students?.name || "—")}</div>
             <div class="slot-class">${escapeHtml(b.class || "lorry")}</div>
+            ${b.remark ? `<div class="slot-remark">📝 ${escapeHtml(b.remark)}</div>` : ""}
           </div>
         `).join("")
       : `<p style="color:var(--color-muted);font-size:13px;margin:0">No bookings on this day.</p>`;
