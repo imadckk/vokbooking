@@ -116,6 +116,7 @@
              <div class="slot-time">${window.Data.timeStr(b.start_time)} – ${window.Data.timeStr(b.end_time)}</div>
              <div class="slot-sub">${escapeHtml(b.tutors?.name || "—")} → ${escapeHtml(b.students?.name || "—")}</div>
              <div class="slot-class">${escapeHtml(b.class || "lorry")}</div>
+             ${b.remark ? `<div class="slot-remark">📝 ${escapeHtml(b.remark)}</div>` : ""}
              <div class="slot-wa">${waBtn(tutorPhone, "tutor")}${waBtn(studentPhone, "student")}</div>
            `;
            slot.addEventListener("click", () => openEditBooking(b));
