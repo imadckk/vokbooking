@@ -204,6 +204,12 @@
 
       const source = fullRows || rows;
 
+       // Fetch per-student history counts in parallel
+      const counts = await Promise.all(
+        source.map(s => window.Data.fetchStudentHistory(s.id).then(rows => rows.length))
+      );
+      const countById = Object.fromEntries(source.map((s, i) => [s.id, counts[i]]));
+
       root.innerHTML = source.map(s => `
         <div class="entity-row ${s.is_active ? "" : "inactive"}">
           <div class="entity-main">
@@ -214,9 +220,13 @@
               <span class="pill ${s.is_active ? "pill-active" : "pill-inactive"}">
                 ${s.is_active ? "Active" : "Inactive"}
               </span>
+              <span class="pill pill-lessons" title="Total lessons booked">
+                🎓 ${countById[s.id] ?? 0} lessons
+              </span>
             </div>
           </div>
           <div class="entity-actions">
+            <button class="btn btn-ghost btn-icon-only" data-history="${s.id}" title="Lesson history">📋</button>
             <button class="btn btn-ghost btn-icon-only" data-edit="${s.id}" title="Edit">✎</button>
             <button class="btn btn-ghost btn-icon-only" data-toggle="${s.id}" title="${s.is_active ? "Deactivate" : "Activate"}">
               ${s.is_active ? "⏸" : "▶"}
@@ -229,6 +239,9 @@
       root.querySelectorAll("[data-edit]").forEach(b => {
         b.onclick = () => openStudentForm(source.find(r => r.id === b.dataset.edit));
       });
+      root.querySelectorAll("[data-history]").forEach(b => {
+        b.onclick = () => openStudentHistory(source.find(r => r.id === b.dataset.history));
+      });
       root.querySelectorAll("[data-toggle]").forEach(b => {
         b.onclick = () => toggleStudentActive(source.find(r => r.id === b.dataset.toggle));
       });
@@ -238,6 +251,157 @@
     } catch (e) {
       root.innerHTML = `<div class="empty-state" style="color:var(--color-danger)">Error: ${escapeHtml(e.message)}</div>`;
     }
+  }
+
+    async function openStudentHistory(student) {
+    const overlay = document.getElementById("modal-overlay");
+    const container = document.getElementById("modal-container");
+
+    // Loading state
+    container.innerHTML = `
+      <div class="modal-header">
+        <h3 class="modal-title">📋 ${escapeHtml(student.name)} — Lesson History</h3>
+        <button class="modal-close" data-close>✕</button>
+      </div>
+      <div class="modal-body"><div class="empty-state">Loading history…</div></div>
+    `;
+    overlay.classList.remove("is-hidden");
+    document.body.style.overflow = "hidden";
+    container.querySelectorAll("[data-close]").forEach(b => b.onclick = () => closeModal());
+
+    let rows;
+    try {
+      rows = await window.Data.fetchStudentHistory(student.id);
+    } catch (e) {
+      container.querySelector(".modal-body").innerHTML =
+        `<div class="empty-state" style="color:var(--color-danger)">Error: ${escapeHtml(e.message)}</div>`;
+      return;
+    }
+
+    const summary = window.Data.summarizeHistory(rows);
+
+    // Group by month (single-date rows); recurring rows go in a separate section
+    const singles = rows.filter(b => b.booking_type === "single" && b.specific_date);
+    const recurring = rows.filter(b => b.booking_type === "recurring");
+
+    const byMonth = {};
+    singles.forEach(b => {
+      const key = b.specific_date.slice(0, 7); // YYYY-MM
+      (byMonth[key] ||= []).push(b);
+    });
+    const months = Object.keys(byMonth).sort().reverse();
+
+    const monthLabel = (ym) => {
+      const [y, m] = ym.split("-").map(Number);
+      return new Date(y, m - 1, 1).toLocaleDateString("en-GB", { month: "long", year: "numeric" });
+    };
+
+    const rowHtml = (b) => `
+      <div class="history-row">
+        <div class="history-when">
+          ${b.booking_type === "single"
+            ? formatDateHuman(b.specific_date)
+            : `${["Mon","Tue","Wed","Thu","Fri","Sat","Sun"][b.day_of_week - 1]} (weekly)`}
+        </div>
+        <div class="history-time">${window.Data.timeStr(b.start_time)}–${window.Data.timeStr(b.end_time)}</div>
+        <div class="history-tutor">${escapeHtml(b.tutors?.name || "—")}</div>
+        <div class="history-class">${escapeHtml(b.class || "lorry")}</div>
+        ${b.remark ? `<div class="history-remark">📝 ${escapeHtml(b.remark)}</div>` : ""}
+      </div>
+    `;
+
+    const monthsHtml = months.length
+      ? months.map(ym => `
+          <div class="history-month">
+            <div class="history-month-head">
+              <strong>${monthLabel(ym)}</strong>
+              <span class="muted">${byMonth[ym].length} lesson${byMonth[ym].length === 1 ? "" : "s"}</span>
+            </div>
+            ${byMonth[ym].map(rowHtml).join("")}
+          </div>
+        `).join("")
+      : `<div class="empty-state">No dated lessons yet.</div>`;
+
+    const recurringHtml = recurring.length
+      ? `<div class="history-month">
+           <div class="history-month-head">
+             <strong>Recurring slots</strong>
+             <span class="muted">${recurring.length} active</span>
+           </div>
+           ${recurring.map(rowHtml).join("")}
+         </div>`
+      : "";
+
+    container.innerHTML = `
+      <div class="modal-header">
+        <h3 class="modal-title">📋 ${escapeHtml(student.name)} — Lesson History</h3>
+        <button class="modal-close" data-close>✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="history-summary">
+          <div class="history-stat">
+            <div class="history-stat-num">${summary.total}</div>
+            <div class="history-stat-label">Total lessons</div>
+          </div>
+          <div class="history-stat">
+            <div class="history-stat-num">${summary.thisMonth}</div>
+            <div class="history-stat-label">This month</div>
+          </div>
+          <div class="history-stat">
+            <div class="history-stat-num">${summary.last30}</div>
+            <div class="history-stat-label">Last 30 days</div>
+          </div>
+          <div class="history-stat">
+            <div class="history-stat-num">${summary.byClass.lorry}</div>
+            <div class="history-stat-label">🚚 Lorry</div>
+          </div>
+          <div class="history-stat">
+            <div class="history-stat-num">${summary.byClass.besendi}</div>
+            <div class="history-stat-label">🚛 Besendi</div>
+          </div>
+          <div class="history-stat">
+            <div class="history-stat-num">${summary.byClass.bas}</div>
+            <div class="history-stat-label">🚌 Bas</div>
+          </div>
+        </div>
+
+        <div class="history-scroll">
+          ${monthsHtml}
+          ${recurringHtml}
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" data-export>⬇ Export CSV</button>
+        <button class="btn btn-ghost" data-close>Close</button>
+      </div>
+    `;
+
+    container.querySelectorAll("[data-close]").forEach(b => b.onclick = () => closeModal());
+
+    container.querySelector("[data-export]").onclick = () => {
+      const header = ["date_or_day", "start", "end", "tutor", "class", "type", "remark"];
+      const lines = rows.map(b => [
+        b.booking_type === "single"
+          ? b.specific_date
+          : `dow=${b.day_of_week} (weekly)`,
+        window.Data.timeStr(b.start_time),
+        window.Data.timeStr(b.end_time),
+        b.tutors?.name || "",
+        b.class || "",
+        b.booking_type,
+        (b.remark || "").replace(/[\r\n]+/g, " "),
+      ]);
+      const csv = [header, ...lines]
+        .map(cols => cols.map(c => `"${String(c).replace(/"/g, '""')}"`).join(","))
+        .join("\n");
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `lessons-${student.name.replace(/\s+/g, "_")}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    };
   }
 
   function openStudentForm(student = null) {
