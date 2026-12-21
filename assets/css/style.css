@@ -301,6 +301,15 @@ body {
     flex-wrap: wrap;
     width: 100%;
     justify-content: space-between;
+    gap: 8px;
+  }
+  #new-booking-btn {
+    order: 1;              /* keep it last on its own line if needed */
+    margin-left: auto;
+  }
+  .quick-jump {
+    flex: 1 1 160px;
+    max-width: none;
   }
 }
 
@@ -1395,4 +1404,21 @@ a:hover { color: var(--color-primary); }
   .quick-jump { display: none; } /* mobile drawer + student search covers this */
   .list-toolbar { flex-direction: column; align-items: stretch; }
   .list-search { max-width: none; }
+}
+
+/* Keep the primary action from being squeezed in the topbar */
+#new-booking-btn {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+/* Cap the quick-jump so it doesn't eat the row */
+.quick-jump {
+  flex: 0 1 200px;
+  max-width: 200px;
+}
+
+/* Let the week-nav stay compact too */
+.week-nav {
+  flex: 0 0 auto;
 }
