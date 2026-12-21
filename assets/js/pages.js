@@ -709,6 +709,86 @@
      menuBtn?.setAttribute("aria-expanded", "false");
      document.body.style.overflow = "";
    }
+
+       // ---- Global student quick-jump ----
+    (function initQuickJump() {
+      const input = document.getElementById("quick-jump-input");
+      const list  = document.getElementById("quick-jump-list");
+      if (!input || !list) return;
+
+      let timer, activeIdx = -1, results = [];
+
+      async function runSearch(q) {
+        if (!q.trim()) { list.classList.add("is-hidden"); return; }
+        try {
+          const page = await window.Data.fetchStudentsPage({ search: q, page: 0, pageSize: 8 });
+          results = page.rows;
+          activeIdx = results.length ? 0 : -1;
+          render();
+        } catch {
+          list.classList.add("is-hidden");
+        }
+      }
+
+      function render() {
+        if (!results.length) {
+          list.innerHTML = `<div class="ac-item" style="color:var(--color-muted);cursor:default">No matches</div>`;
+          list.classList.remove("is-hidden");
+          return;
+        }
+        list.innerHTML = results.map((s, i) => `
+          <div class="ac-item ${i === activeIdx ? "active" : ""}" data-idx="${i}">
+            <div class="ac-label">${escapeHtml(s.name)}</div>
+            ${s.phone || s.ic ? `<div class="ac-sub">${escapeHtml([s.phone, s.ic].filter(Boolean).join(" · "))}</div>` : ""}
+          </div>
+        `).join("");
+        list.classList.remove("is-hidden");
+      }
+
+      function pick(idx) {
+        const s = results[idx];
+        if (!s) return;
+        list.classList.add("is-hidden");
+        input.value = "";
+        results = [];
+        show("students");
+        // Open history directly
+        requestAnimationFrame(() => openStudentHistory(s));
+      }
+
+      input.addEventListener("input", () => {
+        clearTimeout(timer);
+        timer = setTimeout(() => runSearch(input.value), 200);
+      });
+
+      input.addEventListener("keydown", (e) => {
+        if (e.key === "ArrowDown") {
+          e.preventDefault();
+          activeIdx = Math.min(activeIdx + 1, results.length - 1);
+          render();
+        } else if (e.key === "ArrowUp") {
+          e.preventDefault();
+          activeIdx = Math.max(activeIdx - 1, 0);
+          render();
+        } else if (e.key === "Enter") {
+          if (activeIdx >= 0) { e.preventDefault(); pick(activeIdx); }
+        } else if (e.key === "Escape") {
+          list.classList.add("is-hidden");
+          input.blur();
+        }
+      });
+
+      list.addEventListener("mousedown", (e) => {
+        const el = e.target.closest(".ac-item[data-idx]");
+        if (!el) return;
+        e.preventDefault();
+        pick(parseInt(el.dataset.idx, 10));
+      });
+
+      document.addEventListener("mousedown", (e) => {
+        if (!e.target.closest("#quick-jump")) list.classList.add("is-hidden");
+      });
+    })();
    
    menuBtn?.addEventListener("click", openDrawer);
    drawerClose?.addEventListener("click", closeDrawer);
