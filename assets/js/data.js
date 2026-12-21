@@ -122,26 +122,26 @@
    * plus all recurring bookings (we filter by day_of_week later).
    */
   async function fetchBookingsForWeek(weekStartISO) {
-    const weekEnd = addDays(new Date(`${weekStartISO}T00:00:00`), 6);
-    const weekEndISO = toISO(weekEnd);
-
-    const { data, error } = await sb()
-      .from("bookings")
-      .select(`
-        id, tutor_id, student_id, booking_type, class,
-        specific_date, day_of_week, start_time, end_time, is_cancelled,
-        tutors: tutor_id ( id, name ),
-        students: student_id ( id, name )
-      `)
-      .or(
-        `and(booking_type.eq.single,specific_date.gte.${weekStartISO},specific_date.lte.${weekEndISO}),` +
-        `booking_type.eq.recurring`
-      )
-      .eq("is_cancelled", false);
-
-    if (error) throw error;
-    return data || [];
-  }
+     const weekEnd = addDays(new Date(`${weekStartISO}T00:00:00`), 6);
+     const weekEndISO = toISO(weekEnd);
+   
+     const { data, error } = await sb()
+       .from("bookings")
+       .select(`
+         id, tutor_id, student_id, booking_type, class, remark,
+         specific_date, day_of_week, start_time, end_time, is_cancelled,
+         tutors: tutor_id ( id, name, phone ),
+         students: student_id ( id, name, phone )
+       `)
+       .or(
+         `and(booking_type.eq.single,specific_date.gte.${weekStartISO},specific_date.lte.${weekEndISO}),` +
+         `booking_type.eq.recurring`
+       )
+       .eq("is_cancelled", false);
+   
+     if (error) throw error;
+     return data || [];
+   }
 
   // ---------- Overlap pre-check (mirrors DB trigger) ----------
   /**
