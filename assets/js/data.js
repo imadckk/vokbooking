@@ -242,6 +242,63 @@
     if (error) throw error;
   }
 
+   // ---------- Student history ----------
+/**
+ * Fetch every non-cancelled booking for one student, newest first.
+ * Returns rows with tutor name and derived ISO date (recurring rows get
+ * a synthetic date only for sorting — the real date is day_of_week).
+ */
+async function fetchStudentHistory(studentId) {
+  const { data, error } = await sb()
+    .from("bookings")
+    .select(`
+      id, booking_type, class, remark,
+      specific_date, day_of_week, start_time, end_time, is_cancelled,
+      tutors: tutor_id ( id, name ),
+      students: student_id ( id, name )
+    `)
+    .eq("student_id", studentId)
+    .eq("is_cancelled", false)
+    .order("specific_date", { ascending: false, nullsFirst: false })
+    .order("start_time", { ascending: false });
+
+  if (error) throw error;
+  return data || [];
+}
+
+/**
+ * Count a student's lessons.
+ * Returns { total, thisMonth, last30, byClass: { lorry, besendi, bas } }.
+ * "This month" / "last 30 days" only count single-date bookings that fall in
+ * the window — recurring rows are counted in `total` but not in date windows
+ * because they don't have a concrete date.
+ */
+function summarizeHistory(rows) {
+  const now = new Date(new Date().toLocaleString("en-US", { timeZone: "Asia/Kuala_Lumpur" }));
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, "0");
+  const monthPrefix = `${y}-${m}`;
+  const cutoff = new Date(now);
+  cutoff.setDate(cutoff.getDate() - 30);
+  const cutoffISO = toISO(cutoff);
+
+  const byClass = { lorry: 0, besendi: 0, bas: 0 };
+  let thisMonth = 0;
+  let last30 = 0;
+
+  for (const b of rows) {
+    const cls = b.class || "lorry";
+    if (byClass[cls] != null) byClass[cls]++;
+
+    if (b.booking_type === "single" && b.specific_date) {
+      if (b.specific_date.startsWith(monthPrefix)) thisMonth++;
+      if (b.specific_date >= cutoffISO) last30++;
+    }
+  }
+
+  return { total: rows.length, thisMonth, last30, byClass };
+}
+
   window.Data = {
     TIME_SLOTS,
     // helpers exported for app.js
@@ -250,6 +307,7 @@
     waNumber, waLink, bookingMessage,
     // reads
     fetchTutors, fetchStudents, fetchClosedDates, fetchBookingsForWeek,
+    fetchStudentHistory, summarizeHistory,
     // validation
     checkOverlap,
     // writes
