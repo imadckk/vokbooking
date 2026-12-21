@@ -221,15 +221,15 @@ function promptAddRecord({ kind, name, viewKey }) {
     const studentAC = window.Autocomplete.attach({
       input: container.querySelector("#bm-student"),
       hidden: container.querySelector("#bm-student-id"),
-      items: context.students.map(s => ({
-        id: s.id,
-        label: s.name,
-        sub: [
-          s.ic ? `IC: ${s.ic}` : "",
-          s.phone ? `📞 ${s.phone}` : "",
-        ].filter(Boolean).join("  ·  "),
-      })),
       placeholder: "Search student…",
+      search: async (q) => {
+        const page = await window.Data.fetchStudentsPage({ search: q, page: 0, pageSize: 50, activeOnly: true });
+        return page.rows.map(s => ({
+          id: s.id,
+          label: s.name,
+          sub: [s.ic ? `IC: ${s.ic}` : "", s.phone ? `📞 ${s.phone}` : ""].filter(Boolean).join("  ·  "),
+        }));
+      },
     });
 
      function getUnmatchedInput(ac) {
@@ -365,6 +365,24 @@ function promptAddRecord({ kind, name, viewKey }) {
           await promptAddRecord({ kind: "tutor", name: unknownTutor, viewKey: "tutors" });
           return;
         }
+        let studentRow = context.students.find(s => s.id === studentId);
+         if (!studentRow) {
+           const { data } = await window.sb
+             .from("students")
+             .select("id, name, phone")
+             .eq("id", studentId)
+             .single();
+           studentRow = data;
+         }
+         let tutorRow = context.tutors.find(t => t.id === tutorId);
+         if (!tutorRow) {
+           const { data } = await window.sb
+             .from("tutors")
+             .select("id, name, phone")
+             .eq("id", tutorId)
+             .single();
+           tutorRow = data;
+         }
       const type = container.querySelector('input[name="bm-type"]:checked').value;
       const dateVal = $("#bm-date").value;
       const dowVal = parseInt($("#bm-dow").value, 10);
@@ -440,10 +458,8 @@ function promptAddRecord({ kind, name, viewKey }) {
           onSaved?.();
           showWhatsAppPanel({
             booking: created,
-            tutor: context.tutors.find(t => t.id === tutorId) ||
-                   { id: tutorId, name: "Tutor", phone: null },
-            student: context.students.find(s => s.id === studentId) ||
-                     { id: studentId, name: "Student", phone: null },
+            tutor: tutorRow   || { id: tutorId, name: "Tutor", phone: null },
+            student: studentRow || { id: studentId, name: "Student", phone: null },
           });
         }
       } catch (err) {
