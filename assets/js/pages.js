@@ -186,73 +186,132 @@
   // ============================================================
   // STUDENTS
   // ============================================================
+  // ---- Students list state ----
+  let studentListState = { search: "", page: 0, pageSize: 25, total: 0 };
+
   async function refreshStudents() {
     const root = document.getElementById("students-list");
     if (!root) return;
-    root.innerHTML = `<div class="empty-state">Loading students…</div>`;
-    try {
-      const rows = await window.Data.fetchStudents({ activeOnly: false });
-      if (!rows.length) {
-        root.innerHTML = `<div class="empty-state">No students yet. Click <strong>+ Add Student</strong> to get started.</div>`;
-        return;
-      }
-      // fetch also phone/ic by re-selecting (fetchStudents only pulls id,name,is_active)
-      const { data: fullRows } = await window.sb
-        .from("students")
-        .select("id, name, ic, phone, is_active")
-        .order("name");
 
-      const source = fullRows || rows;
-
-       // Fetch per-student history counts in parallel
-      const counts = await Promise.all(
-        source.map(s => window.Data.fetchStudentHistory(s.id).then(rows => rows.length))
-      );
-      const countById = Object.fromEntries(source.map((s, i) => [s.id, counts[i]]));
-
-      root.innerHTML = source.map(s => `
-        <div class="entity-row ${s.is_active ? "" : "inactive"}">
-          <div class="entity-main">
-            <div class="entity-name">${escapeHtml(s.name)}</div>
-            <div class="entity-meta">
-              ${s.phone ? `📞 ${escapeHtml(s.phone)} · ` : ""}
-              ${s.ic ? `ID: ${escapeHtml(s.ic)} · ` : ""}
-              <span class="pill ${s.is_active ? "pill-active" : "pill-inactive"}">
-                ${s.is_active ? "Active" : "Inactive"}
-              </span>
-              <span class="pill pill-lessons" title="Total lessons booked">
-                🎓 ${countById[s.id] ?? 0} lessons
-              </span>
-            </div>
-          </div>
-          <div class="entity-actions">
-            <button class="btn btn-ghost btn-icon-only" data-history="${s.id}" title="Lesson history">📋</button>
-            <button class="btn btn-ghost btn-icon-only" data-edit="${s.id}" title="Edit">✎</button>
-            <button class="btn btn-ghost btn-icon-only" data-toggle="${s.id}" title="${s.is_active ? "Deactivate" : "Activate"}">
-              ${s.is_active ? "⏸" : "▶"}
-            </button>
-            <button class="btn btn-ghost btn-icon-only" data-delete="${s.id}" title="Delete" style="color:var(--color-danger)">🗑</button>
-          </div>
+    // Render search + pager shell once
+    if (!root.dataset.shell) {
+      root.dataset.shell = "1";
+      root.innerHTML = `
+        <div class="list-toolbar">
+          <input type="text" id="student-search" class="list-search"
+                 placeholder="🔍 Search by name…" autocomplete="off" />
+          <span class="list-count" id="student-count"></span>
         </div>
-      `).join("");
-
-      root.querySelectorAll("[data-edit]").forEach(b => {
-        b.onclick = () => openStudentForm(source.find(r => r.id === b.dataset.edit));
+        <div id="students-rows"></div>
+        <div class="list-pager" id="students-pager"></div>
+      `;
+      const searchEl = root.querySelector("#student-search");
+      let debounce;
+      searchEl.addEventListener("input", () => {
+        clearTimeout(debounce);
+        debounce = setTimeout(() => {
+          studentListState.search = searchEl.value;
+          studentListState.page = 0;
+          loadStudentPage();
+        }, 250);
       });
-      root.querySelectorAll("[data-history]").forEach(b => {
-        b.onclick = () => openStudentHistory(source.find(r => r.id === b.dataset.history));
-      });
-      root.querySelectorAll("[data-toggle]").forEach(b => {
-        b.onclick = () => toggleStudentActive(source.find(r => r.id === b.dataset.toggle));
-      });
-      root.querySelectorAll("[data-delete]").forEach(b => {
-        b.onclick = () => deleteStudent(source.find(r => r.id === b.dataset.delete));
-      });
-    } catch (e) {
-      root.innerHTML = `<div class="empty-state" style="color:var(--color-danger)">Error: ${escapeHtml(e.message)}</div>`;
     }
+
+    await loadStudentPage();
   }
 
+  async function loadStudentPage() {
+    const root = document.getElementById("students-list");
+    const rowsEl = root.querySelector("#students-rows");
+    const pagerEl = root.querySelector("#students-pager");
+    const countEl = root.querySelector("#student-count");
+
+    rowsEl.innerHTML = `<div class="empty-state">Loading…</div>`;
+
+    let page;
+    try {
+      page = await window.Data.fetchStudentsPage({
+        search: studentListState.search,
+        page: studentListState.page,
+        pageSize: studentListState.pageSize,
+      });
+    } catch (e) {
+      rowsEl.innerHTML = `<div class="empty-state" style="color:var(--color-danger)">Error: ${escapeHtml(e.message)}</div>`;
+      return;
+    }
+
+    studentListState.total = page.total;
+    countEl.textContent = `${page.total} student${page.total === 1 ? "" : "s"}`;
+
+    if (!page.rows.length) {
+      rowsEl.innerHTML = studentListState.search
+        ? `<div class="empty-state">No students match “${escapeHtml(studentListState.search)}”.</div>`
+        : `<div class="empty-state">No students yet. Click <strong>+ Add Student</strong> to get started.</div>`;
+      pagerEl.innerHTML = "";
+      return;
+    }
+
+    // ONE aggregate query for the whole page
+    let counts = {};
+    try {
+      counts = await window.Data.fetchLessonCounts(page.rows.map(s => s.id));
+    } catch { /* non-fatal: badges just show 0 */ }
+
+    rowsEl.innerHTML = page.rows.map(s => `
+      <div class="entity-row ${s.is_active ? "" : "inactive"}">
+        <div class="entity-main">
+          <div class="entity-name">${escapeHtml(s.name)}</div>
+          <div class="entity-meta">
+            ${s.phone ? `📞 ${escapeHtml(s.phone)} · ` : ""}
+            ${s.ic ? `ID: ${escapeHtml(s.ic)} · ` : ""}
+            <span class="pill ${s.is_active ? "pill-active" : "pill-inactive"}">
+              ${s.is_active ? "Active" : "Inactive"}
+            </span>
+            <span class="pill pill-lessons" title="Total lessons booked">
+              🎓 ${counts[s.id] ?? 0} lessons
+            </span>
+          </div>
+        </div>
+        <div class="entity-actions">
+          <button class="btn btn-ghost btn-icon-only" data-history="${s.id}" title="Lesson history">📋</button>
+          <button class="btn btn-ghost btn-icon-only" data-edit="${s.id}" title="Edit">✎</button>
+          <button class="btn btn-ghost btn-icon-only" data-toggle="${s.id}" title="${s.is_active ? "Deactivate" : "Activate"}">
+            ${s.is_active ? "⏸" : "▶"}
+          </button>
+          <button class="btn btn-ghost btn-icon-only" data-delete="${s.id}" title="Delete" style="color:var(--color-danger)">🗑</button>
+        </div>
+      </div>
+    `).join("");
+
+    rowsEl.querySelectorAll("[data-history]").forEach(b => {
+      b.onclick = () => openStudentHistory(page.rows.find(r => r.id === b.dataset.history));
+    });
+    rowsEl.querySelectorAll("[data-edit]").forEach(b => {
+      b.onclick = () => openStudentForm(page.rows.find(r => r.id === b.dataset.edit));
+    });
+    rowsEl.querySelectorAll("[data-toggle]").forEach(b => {
+      b.onclick = () => toggleStudentActive(page.rows.find(r => r.id === b.dataset.toggle));
+    });
+    rowsEl.querySelectorAll("[data-delete]").forEach(b => {
+      b.onclick = () => deleteStudent(page.rows.find(r => r.id === b.dataset.delete));
+    });
+
+    // Pager
+    const pages = Math.max(1, Math.ceil(page.total / page.pageSize));
+    pagerEl.innerHTML = `
+      <button class="btn btn-ghost" data-prev ${studentListState.page === 0 ? "disabled" : ""}>‹ Prev</button>
+      <span class="pager-label">Page ${studentListState.page + 1} of ${pages}</span>
+      <button class="btn btn-ghost" data-next ${!page.hasMore ? "disabled" : ""}>Next ›</button>
+    `;
+    pagerEl.querySelector("[data-prev]").onclick = () => {
+      studentListState.page = Math.max(0, studentListState.page - 1);
+      loadStudentPage();
+    };
+    pagerEl.querySelector("[data-next]").onclick = () => {
+      studentListState.page++;
+      loadStudentPage();
+    };
+  }
     async function openStudentHistory(student) {
     const overlay = document.getElementById("modal-overlay");
     const container = document.getElementById("modal-container");
