@@ -4,12 +4,13 @@
      const ac = window.Autocomplete.attach({
        input:      <input>,          // the visible text input
        hidden:     <input type=hidden>, // stores the selected item id
-       items:      [{ id, label, sub }], // the data
+       items:      [{ id, label, sub }], // static data (optional if `search` is given)
+       search:     async (q) => [{ id, label, sub }], // server-side search (optional)
        placeholder: "Search…",
        onSelect:   (item) => {},
        onClear:    () => {},
      });
-     ac.setItems(newItems);   // replace data (used by modals)
+     ac.setItems(newItems);   // replace static data
      ac.getValue();           // returns currently selected id, or ""
      ac.setValue(id, label);  // programmatically select
      ac.clear();              // clear
@@ -21,7 +22,7 @@
     }[c]));
   }
 
-  function attach({ input, hidden, items = [], placeholder = "Search…", onSelect, onClear }) {
+  function attach({ input, hidden, items = [], placeholder = "Search…", onSelect, onClear, search }) {
     if (!input || !hidden) throw new Error("Autocomplete: input + hidden required");
 
     // Wrap the input so we can absolutely position the dropdown below it
@@ -43,6 +44,7 @@
     let filtered = [];
     let activeIdx = -1;
     let selectedItem = null;
+    let searchSeq = 0;
 
     function render() {
       if (!filtered.length) {
@@ -56,47 +58,64 @@
         </div>
       `).join("");
       list.classList.remove("is-hidden");
-      // Scroll active into view
       const activeEl = list.querySelector(".ac-item.active");
       if (activeEl) activeEl.scrollIntoView({ block: "nearest" });
     }
 
-    let searchSeq = 0;
     async function filter(q) {
       const query = (q || "").trim().toLowerCase();
+
+      // ---- Server-side search branch ----
       if (search) {
         const seq = ++searchSeq;
-        const results = await search(query);
-        if (seq !== searchSeq) return; // stale response
-        filtered = results.slice(0, 50);
+        try {
+          const results = await search(query);
+          if (seq !== searchSeq) return; // stale response
+          filtered = (results || []).slice(0, 50);
+        } catch {
+          filtered = [];
+        }
         activeIdx = filtered.length ? 0 : -1;
         render();
         return;
       }
 
-       function selectItem(item) {
-         if (!item) return;
-         selectedItem = item;
-         input.value = item.label;
-         hidden.value = item.id;
-         hidden.dispatchEvent(new Event("change", { bubbles: true }));  // NEW
-         list.classList.add("is-hidden");
-         onSelect && onSelect(item);
-       }
+      // ---- Static-items branch ----
+      if (!query) {
+        filtered = currentItems.slice(0, 50);
+      } else {
+        filtered = currentItems.filter(it =>
+          it.label.toLowerCase().includes(query) ||
+          (it.sub || "").toLowerCase().includes(query)
+        ).slice(0, 50);
+      }
+      activeIdx = filtered.length ? 0 : -1;
+      render();
+    }
+
+    function selectItem(item) {
+      if (!item) return;
+      selectedItem = item;
+      input.value = item.label;
+      hidden.value = item.id;
+      hidden.dispatchEvent(new Event("change", { bubbles: true }));
+      list.classList.add("is-hidden");
+      onSelect && onSelect(item);
+    }
 
     function clearSelection() {
       selectedItem = null;
       hidden.value = "";
-      hidden.dispatchEvent(new Event("change", { bubbles: true }));  // NEW
+      hidden.dispatchEvent(new Event("change", { bubbles: true }));
       onClear && onClear();
     }
+
     // ----- Input events -----
     input.addEventListener("focus", () => {
       filter(input.value === selectedItem?.label ? "" : input.value);
     });
 
     input.addEventListener("input", () => {
-      // Typing means the prior selection is invalid until they re-pick
       if (selectedItem && input.value !== selectedItem.label) {
         clearSelection();
       }
@@ -141,7 +160,6 @@
     return {
       setItems(newItems) {
         currentItems = newItems.slice();
-        // If current selection no longer exists, clear it
         if (selectedItem && !currentItems.find(i => i.id === selectedItem.id)) {
           clearSelection();
           input.value = "";
@@ -157,7 +175,6 @@
           hidden.value = it.id;
           selectedItem = it;
         } else if (id && label) {
-          // Fallback: allow setting a value not in currentItems
           input.value = label;
           hidden.value = id;
           selectedItem = { id, label };
