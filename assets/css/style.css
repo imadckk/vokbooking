@@ -1239,3 +1239,90 @@ a:hover { color: var(--color-primary); }
   border-color: var(--color-primary);
   box-shadow: 0 0 0 3px var(--color-primary-ring);
 }
+
+/* Lesson-count badge on student rows */
+.pill-lessons {
+  background: var(--color-structure-dim);
+  color: var(--color-structure);
+}
+
+/* History modal summary grid */
+.history-summary {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.history-stat {
+  background: var(--color-surface-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  padding: 10px 8px;
+  text-align: center;
+}
+.history-stat-num {
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--color-primary);
+  line-height: 1.1;
+}
+.history-stat-label {
+  font-size: 11px;
+  color: var(--color-muted);
+  margin-top: 2px;
+}
+
+/* Scrollable history list */
+.history-scroll {
+  max-height: 50vh;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+.history-month { margin-bottom: 16px; }
+.history-month-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--color-border);
+  margin-bottom: 6px;
+}
+.history-month-head strong { font-size: 13px; }
+.history-month-head .muted { font-size: 12px; color: var(--color-muted); }
+
+.history-row {
+  display: grid;
+  grid-template-columns: 1.4fr 0.8fr 1fr 0.7fr;
+  gap: 8px;
+  align-items: center;
+  padding: 8px 10px;
+  background: var(--color-surface-2);
+  border-left: 3px solid var(--color-structure);
+  border-radius: 6px;
+  margin-bottom: 4px;
+  font-size: 12px;
+}
+.history-when  { font-weight: 600; color: var(--color-text); }
+.history-time  { color: var(--color-structure); font-variant-numeric: tabular-nums; }
+.history-tutor { color: var(--color-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.history-class {
+  justify-self: end;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--color-muted);
+}
+.history-remark {
+  grid-column: 1 / -1;
+  font-size: 11px;
+  color: var(--color-muted);
+  border-left: 2px solid var(--color-border-strong);
+  padding-left: 8px;
+  margin-top: 2px;
+}
+
+@media (max-width: 640px) {
+  .history-summary { grid-template-columns: repeat(2, 1fr); }
+  .history-row { grid-template-columns: 1fr 1fr; }
+  .history-class { justify-self: start; }
+}
