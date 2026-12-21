@@ -61,19 +61,18 @@
       if (activeEl) activeEl.scrollIntoView({ block: "nearest" });
     }
 
-    function filter(q) {
+    let searchSeq = 0;
+    async function filter(q) {
       const query = (q || "").trim().toLowerCase();
-      if (!query) {
-        filtered = currentItems.slice(0, 50); // cap initial list
-      } else {
-        filtered = currentItems.filter(it =>
-          it.label.toLowerCase().includes(query) ||
-          (it.sub || "").toLowerCase().includes(query)
-        ).slice(0, 50);
+      if (search) {
+        const seq = ++searchSeq;
+        const results = await search(query);
+        if (seq !== searchSeq) return; // stale response
+        filtered = results.slice(0, 50);
+        activeIdx = filtered.length ? 0 : -1;
+        render();
+        return;
       }
-      activeIdx = filtered.length ? 0 : -1;
-      render();
-    }
 
        function selectItem(item) {
          if (!item) return;
