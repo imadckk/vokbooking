@@ -345,6 +345,142 @@ function summarizeHistory(rows) {
   return { total: rows.length, thisMonth, last30, byClass };
 }
 
+   // ---------- Date-range report ----------
+/**
+ * Fetch every non-cancelled booking that occurs in [fromISO, toISO] inclusive.
+ * Includes:
+ *   - single bookings whose specific_date is in range
+ *   - recurring bookings (we can't expand them server-side, so fetch all active
+ *     recurring rows and expand per-day-of-week in the report builder)
+ */
+async function fetchBookingsInRange(fromISO, toISO) {
+  const { data, error } = await sb()
+    .from("bookings")
+    .select(`
+      id, tutor_id, student_id, booking_type, class, remark,
+      specific_date, day_of_week, start_time, end_time, is_cancelled,
+      tutors: tutor_id ( id, name ),
+      students: student_id ( id, name )
+    `)
+    .or(
+      `and(booking_type.eq.single,specific_date.gte.${fromISO},specific_date.lte.${toISO}),` +
+      `booking_type.eq.recurring`
+    )
+    .eq("is_cancelled", false)
+    .order("start_time");
+
+  if (error) throw error;
+  return data || [];
+}
+
+/**
+ * Expand raw rows into a flat list of "occurrences" — one per actual lesson
+ * within [fromISO, toISO]. Recurring bookings are expanded for every matching
+ * day of week in the range, skipping closed dates.
+ *
+ * Returns [{ date, dow, start_time, end_time, class, remark,
+ *            tutor_id, tutor_name, student_id, student_name, booking_type }]
+ * sorted by date then start_time.
+ */
+function expandOccurrences(rows, fromISO, toISO, closedDates = []) {
+  const closed = new Set(closedDates);
+  const out = [];
+
+  // Single bookings
+  for (const b of rows) {
+    if (b.booking_type === "single" && b.specific_date) {
+      if (b.specific_date >= fromISO && b.specific_date <= toISO && !closed.has(b.specific_date)) {
+        out.push({
+          date: b.specific_date,
+          dow: isoDow(b.specific_date),
+          start_time: timeStr(b.start_time),
+          end_time: timeStr(b.end_time),
+          class: b.class || "lorry",
+          remark: b.remark || "",
+          tutor_id: b.tutor_id,
+          tutor_name: b.tutors?.name || "—",
+          student_id: b.student_id,
+          student_name: b.students?.name || "—",
+          booking_type: "single",
+        });
+      }
+    }
+  }
+
+  // Recurring: walk each day in range, emit when dow matches
+  const recurring = rows.filter(b => b.booking_type === "recurring");
+  const start = new Date(`${fromISO}T00:00:00`);
+  const end = new Date(`${toISO}T00:00:00`);
+  for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) {
+    const iso = toISO(d);
+    if (closed.has(iso)) continue;
+    const dow = isoDow(iso);
+    for (const b of recurring) {
+      if (b.day_of_week !== dow) continue;
+      out.push({
+        date: iso,
+        dow,
+        start_time: timeStr(b.start_time),
+        end_time: timeStr(b.end_time),
+        class: b.class || "lorry",
+        remark: b.remark || "",
+        tutor_id: b.tutor_id,
+        tutor_name: b.tutors?.name || "—",
+        student_id: b.student_id,
+        student_name: b.students?.name || "—",
+        booking_type: "recurring",
+      });
+    }
+  }
+
+  out.sort((a, b) =>
+    a.date === b.date ? (a.start_time > b.start_time ? 1 : -1) : (a.date < b.date ? -1 : 1)
+  );
+  return out;
+}
+
+/**
+ * Build a report structure from occurrences.
+ * groupBy: "all" | "tutor" | "student" | "class"
+ */
+function buildReport(occurrences, groupBy = "all") {
+  const byClass = { lorry: 0, besendi: 0, bas: 0 };
+  const byTutor = {};
+  const byStudent = {};
+
+  for (const o of occurrences) {
+    byClass[o.class] = (byClass[o.class] || 0) + 1;
+    byTutor[o.tutor_name] = (byTutor[o.tutor_name] || 0) + 1;
+    byStudent[o.student_name] = (byStudent[o.student_name] || 0) + 1;
+  }
+
+  // Group rows by the chosen key
+  const groups = {};
+  const keyOf = (o) => {
+    if (groupBy === "tutor")   return o.tutor_name;
+    if (groupBy === "student") return o.student_name;
+    if (groupBy === "class")   return o.class;
+    return "All bookings";
+  };
+  for (const o of occurrences) {
+    const k = keyOf(o);
+    (groups[k] ||= []).push(o);
+  }
+
+  // Sort group keys
+  const groupKeys = Object.keys(groups).sort((a, b) => a.localeCompare(b));
+
+  return {
+    total: occurrences.length,
+    byClass,
+    byTutor,
+    byStudent,
+    groupBy,
+    groupKeys,
+    groups,
+  };
+}
+
   window.Data = {
     TIME_SLOTS,
     // helpers exported for app.js
@@ -356,6 +492,7 @@ function summarizeHistory(rows) {
     fetchStudentsPage, fetchLessonCounts,
     fetchClosedDates, fetchBookingsForWeek,
     fetchStudentHistory, summarizeHistory,
+    fetchBookingsInRange, expandOccurrences, buildReport,
     // validation
     checkOverlap,
     // writes
