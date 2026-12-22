@@ -80,6 +80,7 @@
         <a href="#" class="nav-item" data-view="tutors">👨‍🏫 Tutors</a>
         <a href="#" class="nav-item" data-view="students">🎓 Students</a>
         <a href="#" class="nav-item" data-view="closures">🚫 Closures</a>
+        <a href="#" class="nav-item" data-view="reports">📊 Reports</a>
       </nav>
       <button id="mobile-logout-button" class="btn btn-ghost logout-btn">↩ Logout</button>
     </aside>
@@ -93,6 +94,7 @@
         <a href="#" class="nav-item" data-view="tutors">👨‍🏫 Tutors</a>
         <a href="#" class="nav-item" data-view="students">🎓 Students</a>
         <a href="#" class="nav-item" data-view="closures">🚫 Closures</a>
+        <a href="#" class="nav-item" data-view="reports">📊 Reports</a>
       </nav>
 
       <button id="logout-button" class="btn btn-ghost logout-btn">↩ Logout</button>
@@ -169,6 +171,43 @@
             <button class="btn btn-primary" id="add-closure-btn">+ Close a Date</button>
           </div>
           <div id="closures-list" class="entity-list"></div>
+        </section>
+
+        <!-- ========== REPORTS VIEW ========== -->
+        <section class="view" id="view-reports" hidden>
+          <div class="page-header">
+            <h2 class="page-title">Reports</h2>
+          </div>
+
+          <div class="report-controls">
+            <div class="form-group">
+              <label for="report-from">From</label>
+              <input type="date" id="report-from" />
+            </div>
+            <div class="form-group">
+              <label for="report-to">To</label>
+              <input type="date" id="report-to" />
+            </div>
+            <div class="form-group">
+              <label for="report-type">Type</label>
+              <select id="report-type">
+                <option value="all">All bookings</option>
+                <option value="tutor">By tutor</option>
+                <option value="student">By student</option>
+                <option value="class">By class</option>
+              </select>
+            </div>
+            <div class="form-group report-buttons">
+              <label>&nbsp;</label>
+              <div class="report-buttons-row">
+                <button id="report-preview-btn" class="btn btn-primary">Generate</button>
+                <button id="report-print-btn" class="btn btn-ghost">🖨 Print / PDF</button>
+                <button id="report-csv-btn" class="btn btn-ghost">⬇ CSV</button>
+              </div>
+            </div>
+          </div>
+
+          <div id="report-output" class="report-output"></div>
         </section>
       
       </main>
