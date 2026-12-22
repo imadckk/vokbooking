@@ -9,6 +9,7 @@
     tutors: "view-tutors",
     students: "view-students",
     closures: "view-closures",
+    reports: "view-reports",
   };
 
   let currentView = "schedule";
@@ -25,7 +26,7 @@
     });
 
     // Update title
-    const titles = { schedule: "Schedule", tutors: "Tutors", students: "Students", closures: "Closures" };
+    const titles = { schedule: "Schedule", tutors: "Tutors", students: "Students", closures: "Closures", reports: "Reports" };
     const titleEl = document.getElementById("context-title");
     if (titleEl) titleEl.textContent = titles[viewKey];
 
@@ -42,6 +43,7 @@
     if (viewKey === "tutors") refreshTutors();
     if (viewKey === "students") refreshStudents();
     if (viewKey === "closures") refreshClosures();
+    if (viewKey === "reports") refreshReports();
 
     // Lazy-init calendar the first time schedule becomes active
     if (viewKey === "schedule" && window.App?.state?.calendar == null) {
@@ -544,6 +546,205 @@
     } catch (e) {
       alert("Failed to delete: " + e.message + "\n\nTip: deactivate instead if they have bookings.");
     }
+  }
+
+    // ============================================================
+  // REPORTS
+  // ============================================================
+  let lastReportOccurrences = [];
+  let lastReportMeta = null;
+
+  async function refreshReports() {
+    // Defaults: this month
+    const fromEl = document.getElementById("report-from");
+    const toEl = document.getElementById("report-to");
+    if (!fromEl || !toEl) return;
+
+    if (!fromEl.value || !toEl.value) {
+      const today = new Date(new Date().toLocaleString("en-US", { timeZone: "Asia/Kuala_Lumpur" }));
+      const y = today.getFullYear();
+      const m = today.getMonth();
+      const first = new Date(y, m, 1);
+      const last = new Date(y, m + 1, 0);
+      fromEl.value = window.Data.toISO(first);
+      toEl.value = window.Data.toISO(last);
+    }
+
+    // Wire buttons once
+    if (!fromEl.dataset.wired) {
+      fromEl.dataset.wired = "1";
+      document.getElementById("report-preview-btn")?.addEventListener("click", generateReport);
+      document.getElementById("report-print-btn")?.addEventListener("click", printReport);
+      document.getElementById("report-csv-btn")?.addEventListener("click", exportReportCSV);
+    }
+
+    // Auto-generate if we have no output yet
+    const out = document.getElementById("report-output");
+    if (out && !out.innerHTML.trim()) {
+      await generateReport();
+    }
+  }
+
+  async function generateReport() {
+    const out = document.getElementById("report-output");
+    if (!out) return;
+
+    const fromISO = document.getElementById("report-from").value;
+    const toISO   = document.getElementById("report-to").value;
+    const groupBy = document.getElementById("report-type").value;
+
+    if (!fromISO || !toISO) {
+      out.innerHTML = `<div class="empty-state">Pick a date range first.</div>`;
+      return;
+    }
+    if (fromISO > toISO) {
+      out.innerHTML = `<div class="empty-state">“From” must be before “To”.</div>`;
+      return;
+    }
+
+    out.innerHTML = `<div class="empty-state">Generating…</div>`;
+
+    let rows, closedDates;
+    try {
+      [rows, closedDates] = await Promise.all([
+        window.Data.fetchBookingsInRange(fromISO, toISO),
+        window.Data.fetchClosedDates().then(cs => cs.map(c => c.closed_date)),
+      ]);
+    } catch (e) {
+      out.innerHTML = `<div class="empty-state" style="color:var(--color-danger)">Error: ${escapeHtml(e.message)}</div>`;
+      return;
+    }
+
+    const occurrences = window.Data.expandOccurrences(rows, fromISO, toISO, closedDates);
+    const report = window.Data.buildReport(occurrences, groupBy);
+
+    lastReportOccurrences = occurrences;
+    lastReportMeta = { fromISO, toISO, groupBy, report };
+
+    out.innerHTML = renderReportHtml(occurrences, report, { fromISO, toISO, groupBy });
+  }
+
+  function renderReportHtml(occurrences, report, meta) {
+    const humanRange = `${formatDateHuman(meta.fromISO)} — ${formatDateHuman(meta.toISO)}`;
+    const generatedAt = new Date().toLocaleString("en-GB", { timeZone: "Asia/Kuala_Lumpur" });
+
+    if (!occurrences.length) {
+      return `
+        <div class="report-sheet">
+          <div class="report-head">
+            <h2>Booking Report</h2>
+            <p>${humanRange}</p>
+          </div>
+          <div class="empty-state">No bookings in this range.</div>
+        </div>`;
+    }
+
+    const statTile = (num, label) => `
+      <div class="history-stat">
+        <div class="history-stat-num">${num}</div>
+        <div class="history-stat-label">${label}</div>
+      </div>`;
+
+    const summaryHtml = `
+      <div class="history-summary">
+        ${statTile(report.total, "Total lessons")}
+        ${statTile(report.byClass.lorry || 0, "🚚 Lorry")}
+        ${statTile(report.byClass.besendi || 0, "🚛 Besendi")}
+        ${statTile(report.byClass.bas || 0, "🚌 Bas")}
+        ${statTile(Object.keys(report.byTutor).length, "Tutors")}
+        ${statTile(Object.keys(report.byStudent).length, "Students")}
+      </div>`;
+
+    const rowHtml = (o) => `
+      <tr>
+        <td>${formatDateShort(o.date)}</td>
+        <td>${o.start_time}–${o.end_time}</td>
+        <td>${escapeHtml(o.tutor_name)}</td>
+        <td>${escapeHtml(o.student_name)}</td>
+        <td>${escapeHtml(o.class)}</td>
+        <td>${o.remark ? escapeHtml(o.remark) : ""}</td>
+      </tr>`;
+
+    const groupsHtml = report.groupKeys.map(k => {
+      const items = report.groups[k];
+      const label = meta.groupBy === "all" ? "All bookings" : k;
+      return `
+        <div class="report-group">
+          <div class="report-group-head">
+            <strong>${escapeHtml(label)}</strong>
+            <span class="muted">${items.length} lesson${items.length === 1 ? "" : "s"}</span>
+          </div>
+          <table class="report-table">
+            <thead>
+              <tr>
+                <th>Date</th><th>Time</th><th>Tutor</th><th>Student</th><th>Class</th><th>Remark</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${items.map(rowHtml).join("")}
+            </tbody>
+          </table>
+        </div>`;
+    }).join("");
+
+    return `
+      <div class="report-sheet">
+        <div class="report-head">
+          <h2>Booking Report</h2>
+          <p>${humanRange}</p>
+          <p class="muted">Generated ${generatedAt} · grouped by ${meta.groupBy === "all" ? "all" : meta.groupBy}</p>
+        </div>
+
+        ${summaryHtml}
+        ${groupsHtml}
+
+        <div class="report-foot">
+          <span>Total lessons: ${report.total}</span>
+          <span>Booking Admin</span>
+        </div>
+      </div>`;
+  }
+
+  function printReport() {
+    const out = document.getElementById("report-output");
+    if (!out || !out.querySelector(".report-sheet")) {
+      alert("Generate a report first.");
+      return;
+    }
+    // The print stylesheet (see style.css) hides everything except .report-sheet
+    document.body.classList.add("printing-report");
+    setTimeout(() => {
+      window.print();
+      // Cleanup after the print dialog closes
+      setTimeout(() => document.body.classList.remove("printing-report"), 300);
+    }, 50);
+  }
+
+  function exportReportCSV() {
+    if (!lastReportOccurrences.length) {
+      alert("Generate a report first.");
+      return;
+    }
+    const header = ["date", "start", "end", "tutor", "student", "class", "type", "remark"];
+    const lines = lastReportOccurrences.map(o => [
+      o.date, o.start_time, o.end_time,
+      o.tutor_name, o.student_name, o.class, o.booking_type, o.remark,
+    ]);
+    const csv = [header, ...lines]
+      .map(cols => cols.map(c => `"${String(c ?? "").replace(/"/g, '""')}"`).join(","))
+      .join("\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `bookings-${lastReportMeta.fromISO}_to_${lastReportMeta.toISO}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  function formatDateShort(iso) {
+    const d = new Date(`${iso}T00:00:00`);
+    return d.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
   }
 
   // ============================================================
