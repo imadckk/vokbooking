@@ -382,14 +382,14 @@ async function fetchBookingsInRange(fromISO, toISO) {
  *            tutor_id, tutor_name, student_id, student_name, booking_type }]
  * sorted by date then start_time.
  */
-function expandOccurrences(rows, fromISO, toISO, closedDates = []) {
+function expandOccurrences(rows, fromISO, toISOStr, closedDates = []) {
   const closed = new Set(closedDates);
   const out = [];
 
   // Single bookings
   for (const b of rows) {
     if (b.booking_type === "single" && b.specific_date) {
-      if (b.specific_date >= fromISO && b.specific_date <= toISO && !closed.has(b.specific_date)) {
+      if (b.specific_date >= fromISO && b.specific_date <= toISOStr && !closed.has(b.specific_date)) {
         out.push({
           date: b.specific_date,
           dow: isoDow(b.specific_date),
@@ -410,7 +410,7 @@ function expandOccurrences(rows, fromISO, toISO, closedDates = []) {
   // Recurring: walk each day in range, emit when dow matches
   const recurring = rows.filter(b => b.booking_type === "recurring");
   const start = new Date(`${fromISO}T00:00:00`);
-  const end = new Date(`${toISO}T00:00:00`);
+  const end = new Date(`${toISOStr}T00:00:00`);
   for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) {
     const iso = toISO(d);
     if (closed.has(iso)) continue;
